@@ -3,7 +3,8 @@ data/*
 !data/README.md
 *.npz
 *.csv
-
+*.zip
+*.pdf
 # Caché del GFS y salidas del producto
 gfs_cache.npz
 salidas/
