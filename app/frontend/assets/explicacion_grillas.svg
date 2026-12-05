@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" role="img" aria-labelledby="title desc">
+  <title id="title">Ejemplo visual de grillas GFS y WRF</title>
+  <desc id="desc">A la izquierda, una grilla GFS de 17 filas por 13 columnas con casillas grandes. Una flecha del modelo y el relieve conduce a una grilla de salida de 70 filas por 35 columnas con casillas pequeñas. Una casilla contiene humedad, temperatura y viento para una hora.</desc>
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#f6f8f5"/><stop offset="1" stop-color="#e6efed"/></linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2f8a88"/><stop offset=".45" stop-color="#a8bb8f"/><stop offset=".7" stop-color="#e4ba6e"/><stop offset="1" stop-color="#b86649"/></linearGradient>
+    <pattern id="coarse" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-width="2" opacity=".86"/></pattern>
+    <pattern id="fine" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M6 0H0V6" fill="none" stroke="#fff" stroke-width=".75" opacity=".83"/></pattern>
+    <clipPath id="coarseClip"><rect x="151" y="307" width="260" height="340" rx="6"/></clipPath>
+    <clipPath id="fineClip"><rect x="947" y="278" width="210" height="420" rx="6"/></clipPath>
+    <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.5"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#17333d" flood-opacity=".11"/></filter>
+  </defs>
+  <rect width="1440" height="860" fill="url(#back)"/>
+  <rect width="1440" height="8" fill="#1b3943"/>
+  <rect x="1004" width="218" height="8" fill="#1b7088"/>
+  <rect x="1222" width="218" height="8" fill="#b86649"/>
+
+  <text x="70" y="84" font-family="Arial, sans-serif" font-size="47" font-weight="700" fill="#18343e">¿Qué es una grilla?</text>
+  <text x="70" y="126" font-family="Arial, sans-serif" font-size="24" fill="#47636c">Un mapa dividido en casillas. Cada casilla guarda valores para una hora.</text>
+
+  <rect x="54" y="177" width="474" height="566" rx="22" fill="#fff" stroke="#c7d8d8" filter="url(#shadow)"/>
+  <rect x="76" y="202" width="90" height="31" rx="15" fill="#e5f0ee"/>
+  <text x="121" y="223" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#226d69">ENTRADA</text>
+  <text x="76" y="275" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#18343e">GFS</text>
+  <text x="179" y="273" font-family="Arial, sans-serif" font-size="22" fill="#49646b">17 filas × 13 columnas</text>
+
+  <g clip-path="url(#coarseClip)">
+    <rect x="151" y="307" width="260" height="340" fill="url(#field)"/>
+    <path d="M151 375 C203 313 240 351 273 406 S344 445 411 365 L411 307 L151 307Z" fill="#367f83" opacity=".5"/>
+    <path d="M151 554 C209 523 249 559 295 606 S361 614 411 584 L411 647 L151 647Z" fill="#c17450" opacity=".47"/>
+    <path d="M164 624 C226 591 227 521 285 497 S346 454 400 425" fill="none" stroke="#f6f4dd" stroke-width="7" opacity=".47"/>
+    <rect x="151" y="307" width="260" height="340" fill="url(#coarse)"/>
+    <rect x="271" y="467" width="20" height="20" fill="#ffe8ab" fill-opacity=".77" stroke="#18343e" stroke-width="3"/>
+  </g>
+  <rect x="151" y="307" width="260" height="340" rx="6" fill="none" stroke="#789ca1" stroke-width="2"/>
+  <text x="151" y="681" font-family="Arial, sans-serif" font-size="20" fill="#3e5f66">Casillas amplias · aprox. 27 km</text>
+  <text x="151" y="710" font-family="Arial, sans-serif" font-size="17" fill="#6d8385">Una posición de la grilla no es una estación.</text>
+
+  <path d="M567 429 H777" fill="none" stroke="#1b7088" stroke-width="15" stroke-linecap="round"/>
+  <path d="M763 396 L816 429 L763 462" fill="none" stroke="#1b7088" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="591" y="349" width="192" height="49" rx="24" fill="#18343e"/>
+  <text x="687" y="381" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#fff">MODELO + RELIEVE</text>
+  <text x="687" y="505" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#49646b">estima más detalle</text>
+
+  <rect x="856" y="177" width="530" height="566" rx="22" fill="#fff" stroke="#c7d8d8" filter="url(#shadow)"/>
+  <rect x="880" y="202" width="82" height="31" rx="15" fill="#f8eee2"/>
+  <text x="921" y="223" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#9b5b29">SALIDA</text>
+  <text x="880" y="260" font-family="Arial, sans-serif" font-size="32" font-weight="700" fill="#18343e">Mapa fino</text>
+  <text x="1125" y="258" font-family="Arial, sans-serif" font-size="18" fill="#49646b">70 filas × 35 columnas</text>
+
+  <g clip-path="url(#fineClip)">
+    <rect x="947" y="278" width="210" height="420" fill="url(#field)"/>
+    <path d="M947 349 C996 307 1028 332 1051 395 S1103 437 1157 373 L1157 278 L947 278Z" fill="#367f83" opacity=".52"/>
+    <path d="M947 613 C1010 557 1052 613 1094 654 S1132 669 1157 638 L1157 698 L947 698Z" fill="#c17450" opacity=".55"/>
+    <path d="M954 660 C994 605 1037 560 1055 502 S1116 426 1150 374" fill="none" stroke="#f6f4dd" stroke-width="6" opacity=".48"/>
+    <rect x="947" y="278" width="210" height="420" fill="url(#fine)"/>
+    <rect x="1067" y="482" width="6" height="6" fill="#ffe8ab" stroke="#18343e" stroke-width="2"/>
+  </g>
+  <rect x="947" y="278" width="210" height="420" rx="6" fill="none" stroke="#789ca1" stroke-width="2"/>
+  <path d="M1075 480 C1132 448 1179 450 1206 447" fill="none" stroke="#18343e" stroke-width="2" stroke-dasharray="5 5"/>
+  <rect x="1184" y="375" width="173" height="192" rx="13" fill="#f1f6f4" stroke="#8baead" stroke-width="2"/>
+  <text x="1200" y="407" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#18343e">Una casilla</text>
+  <text x="1200" y="439" font-family="Arial, sans-serif" font-size="16" fill="#3d6268">Humedad 42 %</text>
+  <text x="1200" y="470" font-family="Arial, sans-serif" font-size="16" fill="#3d6268">Temp. 15 °C</text>
+  <text x="1200" y="501" font-family="Arial, sans-serif" font-size="16" fill="#3d6268">Viento 4 m/s</text>
+  <text x="1200" y="540" font-family="Arial, sans-serif" font-size="13" fill="#6b7d80">Valores inventados</text>
+  <text x="947" y="720" font-family="Arial, sans-serif" font-size="20" fill="#3e5f66">Casillas pequeñas · aprox. 3 km</text>
+
+  <rect x="54" y="773" width="1332" height="56" rx="14" fill="#18343e"/>
+  <text x="720" y="809" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#fff">Cada hora = nuevos valores en las mismas casillas del mapa</text>
+  <text x="720" y="850" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#657c82">Esquema para explicar la idea; extensión y colores no representan una predicción real.</text>
+</svg>

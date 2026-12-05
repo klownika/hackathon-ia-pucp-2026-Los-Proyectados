@@ -1,139 +1,79 @@
-# Hackathon IA PUCP 2026 · Repositorio base
+# Pulso de Ladera
 
-**DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
+Piloto para explorar condiciones meteorológicas en la Cordillera Blanca sobre una malla de aproximadamente 3 km. Está pensado para equipos locales de prevención que necesitan ver cómo cambian la humedad, la temperatura y el viento en el territorio. El índice de condiciones es **ilustrativo**: no predice igniciones, no es el FWI de SENAMHI y no constituye una alerta oficial.
 
-Convierte el pronóstico global del clima (GFS, ~27 km) en mapas de alta resolución (3 km) de humedad, temperatura y viento para la Cordillera Blanca, y llévalo a un producto que le sirva a alguien real.
+Este repositorio participa en el Hackathon IA PUCP 2026. Si una indicación de aquí contradice las bases o la guía del participante, prevalecen esos documentos.
 
-> **Lleva tu modelo más allá de la métrica.**
+## Estado del proyecto
 
-Este repositorio es la **plantilla de tu equipo**: tiene la estructura, el starter del modelo y un ejemplo de producto que ya corre. Las reglas completas están en las **bases** y el detalle de cómo participar, en la **Guía del participante**. Si hay una contradicción, prevalecen las bases.
+| Componente | Estado actual | Siguiente paso |
+| --- | --- | --- |
+| Modelo de competencia | El [notebook final](models/05_modelo_final/notebook_final.ipynb) y sus decisiones están documentados en [models/05_modelo_final/README.md](models/05_modelo_final/README.md). | Dejar el notebook de entrega reproducible en `train/submission_notebook.ipynb` y exportar los pesos finales. |
+| Datos | Los archivos oficiales se descargan de Kaggle; no están versionados. | Verificar forma, unidades, tiempos UTC y orientación de las dos grillas. |
+| Producto web | [Frontend piloto](app/frontend/README.md) funcional con 24 cortes WRF históricos de entrenamiento, mapa, relieve, capas, línea temporal, localidades y CSV. | Conectar una emisión GFS real procesada por los mismos pesos finales. |
+| Ingesta GFS | Existe [app/gfs_forecast.py](app/gfs_forecast.py), creado como ejemplo. | Adaptar y validar sus ventanas, variables y normalización frente al notebook final. |
+| Comparación e histórico | La interfaz muestra el estado pendiente. | Habilitar solo con emisiones y observaciones verificables. |
 
-## 0. Crea el repositorio de tu equipo
+**La pantalla actual es una demostración histórica, no una predicción vigente.** No hay pesos exportados en `models/` ni una cadena completa GFS → modelo → interfaz en este checkout.
 
-1. Arriba a la derecha, haz clic en **Use this template → Create a new repository**.
-2. Créalo en la cuenta de un integrante, **público**, con el nombre que quieran.
-3. Agrega a los demás integrantes como colaboradores (*Settings → Collaborators*).
-4. Clónalo y trabaja ahí. La URL de ese repositorio es tu entregable B.
+## Abrir la demostración
 
-## Estructura
+Desde la raíz del repositorio, con Node.js instalado:
+
+```powershell
+node app/frontend/server.cjs
+```
+
+Abre [http://127.0.0.1:8765/](http://127.0.0.1:8765/). El servidor solo escucha en `127.0.0.1`. Leaflet y las teselas de OpenStreetMap requieren Internet; la malla WRF local sirve de respaldo. El [README del frontend](app/frontend/README.md) explica controles, datos y límites.
+
+## Datos y convenciones que no se deben perder
+
+Descarga la data oficial desde Kaggle y colócala en `data/` siguiendo [data/README.md](data/README.md). Deben existir `train.npz`, `test.npz`, `static.npz` y `sample_submission.csv`. Los archivos pesados y las claves están excluidos de Git.
+
+- Entrada GFS: `(horas, 17, 13, 4)`; objetivo WRF: `(horas, 70, 35, 4)`. Variables en orden RH (%), T (K), U (m/s), V (m/s).
+- Los tiempos `YYYYMMDDHH` son UTC. La interfaz convierte a la hora de Perú.
+- GFS tiene la fila 0 al norte; WRF y DEM tienen la fila 0 al sur. Verifica el giro de la malla al exportar imágenes.
+- Entrenamiento y submission usan solo la data permitida por las bases. GFS actual y otras fuentes pueden enriquecer el producto, sin alterar la data de entrenamiento.
+- La validación del modelo debe separar periodos temporales. No uses una partición aleatoria de horas vecinas.
+
+## Ruta de trabajo para contribuir
+
+Cada etapa produce una entrega revisable. Diseño puede avanzar sobre la demo mientras los dos responsables de backend trabajan en paralelo; la integración depende de que coincidan las unidades, las horas y la geometría.
+
+| Paso | Responsable principal | Entrega y criterio para cerrar |
+| --- | --- | --- |
+| **1. Preparar el entorno** | Cualquiera | Clonar el repositorio, crear una rama, abrir la demo y leer este README, [la propuesta web](app/frontend/PROPUESTA_APP_WEB.md) y [el contrato del piloto](app/frontend/PILOTO_FRONTEND.md). Registrar el problema concreto antes de editar. |
+| **2. Verificar la data oficial** | Backend de modelo | Descargar los cuatro archivos de Kaggle; comprobar formas, variables, coordenadas y UTC sin subirlos a Git. Dejar un comando o notebook que repita esos controles. |
+| **3. Reproducir el modelo final** | Backend de modelo | Ejecutar `models/05_modelo_final/notebook_final.ipynb` en Kaggle con GPU y documentar métricas, semillas, artefactos y submission. Preparar `train/submission_notebook.ipynb` para la entrega exigida. |
+| **4. Exportar inferencia** | Backend de modelo | Guardar pesos y crear una función que cargue esos mismos pesos y convierta una ventana GFS en RH, T, U y V sobre 70 × 35. Probar forma, unidades, finitud y reproducción de una muestra. El ejemplo de `app/ejemplo_producto.py` todavía usa `predecir()` de relleno. |
+| **5. Preparar emisiones GFS** | Backend de producto | Revisar `app/gfs_forecast.py` contra el preprocesamiento real del paso 4; cachear la descarga y producir horas UTC alineadas. No asumir que la ventana corta del ejemplo reproduce los lags y agregados del modelo final. |
+| **6. Publicar cuadros para la web** | Backend de producto + modelo | Definir un manifiesto por emisión según [PROPUESTA_APP_WEB.md](app/frontend/PROPUESTA_APP_WEB.md): estado, fuente, versión, hora de emisión, 25 cuadros de +0 a +72 h cada 3 h, grilla, unidades y coordenadas. Documentar el cálculo del índice propio y los errores o datos faltantes. |
+| **7. Conectar y pulir la interfaz** | Diseño + frontend | Sustituir `assets/demo_wrf.js` por la salida del paso 6. Conservar la hora única para mapa, lista, ficha y gráfico; añadir estados de carga/error, revisar móvil, teclado, contraste y textos con una persona usuaria. |
+| **8. Validar el producto completo** | Todo el equipo | Seguir una emisión real desde GFS hasta una celda y un CSV; comprobar horas, orientación y valores. Comparar GFS interpolado y modelo con el mismo índice solo cuando existan ambos. No activar el modo histórico con una predicción reconstruida después del evento. |
+| **9. Preparar la entrega** | Coordinación + equipo | Completar `REPORTE_PRODUCTO.md`, documentación de ejecución, notebook reproducible, pesos o enlace público, video pitch, integrantes y limitaciones. Confirmar todos los requisitos con las bases antes de enviar. |
+
+### Primer cambio recomendado
+
+1. Ejecuta la demo y reproduce una duda específica del usuario.
+2. Crea una rama: `git switch -c feature/descripcion-corta`.
+3. Edita el archivo dueño del cambio y actualiza el README o contrato si cambia el comportamiento.
+4. Comprueba el flujo afectado. En frontend, verifica hora, mapa, lista, ficha y móvil; en backend, forma, unidades, fechas y casos sin datos.
+5. Abre un pull request pequeño con el problema, el cambio, cómo se probó y cualquier límite pendiente. No incluyas `data/*.npz`, caché, claves ni salidas voluminosas.
+
+## Mapa del repositorio
 
 ```text
-├── README.md               ← esta guía (reemplázala por la de tu producto al final)
-├── REPORTE_PRODUCTO.md     ← reporte que completa tu equipo
-├── requirements.txt
-├── data/                   ← aquí bajas la data de Kaggle (no se sube a GitHub)
-├── train/
-│   └── starter_notebook.ipynb   ← de la data oficial al submission.csv (score ≈ 0.40)
-├── models/                 ← pesos de tu modelo final
-└── app/                    ← tu producto
-    ├── gfs_forecast.py     ← descarga el pronóstico GFS en el formato de tu modelo
-    └── ejemplo_producto.py ← ejemplo de punta a punta: GFS → modelo → alerta de heladas
+data/                         Descargas oficiales de Kaggle; fuera de Git
+train/                        Starter y notebook de entrega pendiente
+models/05_modelo_final/       Notebook y explicación del modelo final
+app/gfs_forecast.py           Ejemplo de ingesta GFS para el producto
+app/ejemplo_producto.py       Ejemplo de producto; inferencia de relleno
+app/frontend/index.html       Interfaz del piloto
+app/frontend/assets/          Muestra WRF histórica para la demo
+app/frontend/README.md        Uso y límites del frontend
+app/frontend/PILOTO_FRONTEND.md
+app/frontend/PROPUESTA_APP_WEB.md
+REPORTE_PRODUCTO.md           Reporte del producto
 ```
 
-## 1. Baja la data (desde Kaggle)
-
-La data **no está en este repositorio** (pesa más de lo que GitHub acepta). Bájala desde la pestaña *Data* de la competencia o con la API de Kaggle, desde la raíz del repositorio:
-
-```bash
-pip install kaggle
-kaggle competitions download -c hackathon-ia-pucp-2026
-unzip hackathon-ia-pucp-2026.zip -d data/
-```
-
-| Archivo | Contenido |
-|---|---|
-| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` — 18 feb a 30 jun 2024 |
-| `test.npz` | `X` (792, 17, 13, 4) · `times` — 2 jul a 4 ago 2024 (sin `Y`: eso es lo que predices) |
-| `static.npz` | `dem` (70, 35) en metros y las coordenadas de ambas grillas |
-| `sample_submission.csv` | Formato de envío, lleno con la climatología (score 0) |
-
-**Convenciones**
-
-- Variables, en este orden: `RH` (%), `T` (K), `U` (m/s), `V` (m/s).
-- GFS 17×13: **fila 0 = norte**. WRF y DEM 70×35: **fila 0 = sur**. Columna 0 = oeste en ambas.
-- `times` en formato `YYYYMMDDHH` y en **UTC** (hora de Perú = UTC − 5).
-- Valida con un corte temporal (por ejemplo, las últimas 2 semanas de junio). **Nunca** con un split aleatorio.
-
-## 2. Entrena tu modelo (`train/`)
-
-```bash
-python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook train/starter_notebook.ipynb
-```
-
-El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve, genera `submission.csv` y guarda los pesos en `models/modelo.pt`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
-
-Úsalo como punto de partida: tu versión final debe quedar en `train/` como un **notebook reproducible** que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final.
-
-## 3. Construye tu producto (`app/`)
-
-Tu producto usa **el mismo modelo** con el que compites en Kaggle, alimentado con el pronóstico GFS de Open-Meteo. Alrededor puedes agregar lo que quieras: LLMs, traducción, alertas, otras fuentes de datos.
-
-```python
-from gfs_forecast import get_gfs_forecast, make_windows
-
-X, times = get_gfs_forecast(forecast_hours=48, cache_path="gfs_cache.npz")
-# X: (horas, 17, 13, 4) = RH (%), T (K), U, V (m/s) · times en UTC
-Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-# normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-# Fechas pasadas (opcional, solo para el producto):
-Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")
-```
-
-Prueba el ejemplo de punta a punta (necesita `data/static.npz`):
-
-```bash
-python app/ejemplo_producto.py
-```
-
-Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()` por tu modelo, cargando los pesos de `models/`, y construye tu producto sobre esa base (o reemplázalo por completo).
-
-**Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
-
-**Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
-
-## 4. Lo que debe tener tu repositorio al entregar
-
-- [ ] `README.md` reescrito para tu producto: qué hace y para quién, cómo instalarlo y ejecutarlo en pocos pasos, el link al video pitch y los integrantes del equipo.
-- [ ] **Un notebook reproducible de entrenamiento** en `train/` que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final. Fija las semillas, usa rutas relativas y déjalo con las salidas guardadas. Debe poder correr en Kaggle o Colab. Con nombre `submission_notebook.ipynb`
-- [ ] **Los pesos del modelo** en `models/`. Guarda solo los pesos, no el estado del optimizador. Si aun así pasan de 100 MB (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README.
-- [ ] El código del producto en `app/`, que carga **esos mismos pesos**.
-- [ ] `requirements.txt` con las versiones de las librerías que usaste.
-- [ ] Ninguna clave de API en el código: usa variables de entorno.
-- [ ] `REPORTE_PRODUCTO.md` completo (ver abajo).
-
-### El reporte del producto
-
-Completa `REPORTE_PRODUCTO.md` respondiendo sus 6 preguntas, de forma breve:
-
-1. ¿Qué modelo o arquitectura usaron?
-2. ¿Para quién es y qué problema le resuelve?
-3. ¿Cuál es la propuesta de valor del producto?
-4. ¿Por qué tu producto es diferente a algo usual?
-5. ¿Cómo usa el producto la salida de tu modelo?
-6. Limitaciones y próximos pasos.
-
-El jurado lo lee durante la preselección: es la forma más rápida de que entienda tu solución antes de ver el video.
-
-## Fechas clave (hora de Lima)
-
-| Hito | Fecha |
-|---|---|
-| Cierre de inscripciones | lun 7 dic, 23:59 |
-| **Cierre de Kaggle y entregables** | **mar 8 dic, 23:59** |
-| Anuncio de finalistas | jue 10 dic |
-| Final presencial | sáb 12 dic, 2:00–5:00 p. m., auditorio de FACI (PUCP) |
-
-## Referencia
-
-Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
-
-La data de esta competencia fue reprocesada para el reto: no compares tus resultados con las métricas del paper.
-
-## Contacto
-
-DSC PUCP · dsc.pucp@gmail.com · Daniel Malca, organizador · daniel.malca@pucp.edu.pe
-
-Dudas sobre la data o las reglas: en el grupo de participantes.
+Las [decisiones visuales](app/frontend/DESIGN_BRIEF.md) y el [contrato del piloto](app/frontend/PILOTO_FRONTEND.md) orientan los cambios de interfaz. El [README del modelo final](models/05_modelo_final/README.md) orienta inferencia y reproducción. La data de competencia no se sube a este repositorio.

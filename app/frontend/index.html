@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulso de Ladera · Piloto</title>
+  <meta name="description" content="Explorador de condiciones meteorológicas en la Cordillera Blanca con datos WRF históricos de ejemplo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{--ink:#18313a;--muted:#55717a;--line:#c5d3d5;--paper:#eef3f3;--white:#fff;--blue:#1c6a85;--teal:#277d78;--amber:#b5782b;--fire:#b9462b;--focus:#173fbd;--shadow:0 14px 42px rgba(14,45,58,.10)}
+    *{box-sizing:border-box}html{background:#dce6e8}body{margin:0;color:var(--ink);font:16px/1.42 "Source Sans 3",Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}a{color:var(--blue)}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    .app{max-width:1540px;min-height:100vh;margin:auto;background:var(--paper);box-shadow:0 0 45px rgba(10,35,44,.12)}
+    .topline{height:5px;background:linear-gradient(90deg,var(--ink) 0 38%,var(--blue) 38% 71%,var(--fire) 71%)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#16313b;color:#fff;padding:13px clamp(18px,3vw,42px)}
+    .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:39px;height:39px;border:1.5px solid #75a9b2;border-radius:50%;display:grid;place-items:center;position:relative;color:#a7d2d7;font:700 27px "Barlow Condensed",sans-serif}.brand-mark:after{content:"";position:absolute;width:25px;height:1px;background:#a7d2d7;transform:rotate(-38deg)}.brand strong{display:block;font:700 23px/.95 "Barlow Condensed",sans-serif;letter-spacing:.01em}.brand small{display:block;color:#bdcfd1;font-size:11px;margin-top:4px;letter-spacing:.02em}
+    .header-meta{display:flex;align-items:center;gap:18px;color:#c7d8da;font-size:12px}.header-meta a{color:#dfebeb;text-decoration:none;border-bottom:1px solid #7d9fa5}.header-meta a:hover{text-decoration:underline}
+    .demo-flag{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4b56c;color:#ffe3b3;padding:5px 9px;border-radius:3px;font-weight:700}.demo-flag:before{content:"";width:7px;height:7px;border-radius:50%;background:#e4b56c}
+    main{padding:24px clamp(18px,3vw,42px) 35px}.intro{display:flex;align-items:end;justify-content:space-between;gap:20px;padding-bottom:21px}.intro h1{font:600 clamp(32px,4vw,52px)/.98 "Barlow Condensed",sans-serif;letter-spacing:-.015em;margin:0 0 8px}.intro p{margin:0;max-width:630px;color:#48636b;font-size:15px}.intro-actions{display:flex;gap:8px;flex-wrap:wrap}.outline-btn,.solid-btn{min-height:36px;padding:7px 12px;border-radius:3px;font-weight:700;font-size:13px}.outline-btn{background:transparent;border:1px solid #79969d;color:var(--ink)}.outline-btn:hover{background:#dce9ea}.solid-btn{border:1px solid var(--ink);background:var(--ink);color:#fff}.solid-btn:hover{background:#285161}
+    .trust{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0;border:1px solid var(--line);background:#e7eff0;margin-bottom:18px}.trust>div{padding:9px 14px;border-right:1px solid var(--line);font-size:12px}.trust>div:last-child{border-right:0}.trust b{display:block;color:#244751}.trust span{color:#58747b}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:17px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:12px 0}.toolbar-left{display:flex;gap:6px;flex-wrap:wrap}.tab{padding:6px 10px;background:transparent;border:1px solid transparent;color:#47636b;border-radius:3px;font-size:13px;font-weight:700}.tab[aria-pressed="true"]{background:var(--ink);color:#fff}.tab:hover:not([aria-pressed="true"]){border-color:#9eb5ba}.toolbar-note{font-size:12px;color:var(--muted)}
+    .timeline{display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:15px;margin:14px 0 18px;padding:13px 16px;background:#fff;border:1px solid var(--line)}.time-button{border:1px solid var(--line);border-radius:50%;background:#edf3f3;width:38px;height:38px;color:var(--ink);font-weight:700}.time-slider{width:100%;accent-color:var(--blue)}.time-labels{display:flex;justify-content:space-between;color:#617b82;font-size:11px}.time-current{min-width:155px;text-align:right}.time-current b{display:block;font:700 24px/.95 "Barlow Condensed",sans-serif}.time-current small{color:var(--muted)}
+    .workarea{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,.9fr);gap:18px}.map-panel{min-width:0;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 17px;border-bottom:1px solid var(--line)}.panel-head h2{margin:0;font:600 22px/1 "Barlow Condensed",sans-serif}.panel-head small{color:var(--muted);font-size:12px}.layer-group{display:flex;gap:3px;flex-wrap:wrap}.layer{border:1px solid transparent;background:transparent;color:#547079;border-radius:3px;padding:5px 7px;font-size:11px;font-weight:700}.layer[aria-pressed="true"]{border-color:#95afb4;background:#e4eff0;color:var(--ink)}
+    .map-canvas{position:relative;min-height:475px;overflow:hidden;background:linear-gradient(142deg,#dce9e7 0%,#e7eee9 45%,#d5e3e0 100%)}.map-canvas:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0 19.8%,rgba(35,93,105,.08) 20%,transparent 20.2%,transparent 39.8%,rgba(35,93,105,.08) 40%,transparent 40.2%,transparent 59.8%,rgba(35,93,105,.08) 60%,transparent 60.2%,transparent 79.8%,rgba(35,93,105,.08) 80%,transparent 80.2%),linear-gradient(0deg,transparent 0 24.8%,rgba(35,93,105,.08) 25%,transparent 25.2%,transparent 49.8%,rgba(35,93,105,.08) 50%,transparent 50.2%,transparent 74.8%,rgba(35,93,105,.08) 75%,transparent 75.2%);pointer-events:none}.contours{position:absolute;inset:0;width:100%;height:100%;opacity:.58;pointer-events:none}.domain{position:absolute;inset:7% 14% 7% 15%;border:2px dashed #4f8490;pointer-events:none}.domain-label{position:absolute;top:7%;left:15%;background:#e8f3f3;color:#2e6471;border:1px solid #7ca8af;padding:3px 6px;font-size:10px;font-weight:700}.map-fade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(239,246,245,.65),transparent 21%,transparent 80%,rgba(239,246,245,.58));pointer-events:none}.map-caption{position:absolute;bottom:14px;left:17px;max-width:330px;background:rgba(255,255,255,.94);border-left:3px solid var(--blue);padding:8px 11px;font-size:11px;color:#48636b;box-shadow:0 3px 10px rgba(22,50,60,.08)}.map-caption b{display:block;color:#1b4854}.map-compass{position:absolute;top:18px;right:22px;font:700 14px "Barlow Condensed",sans-serif;color:#285864}.map-compass:after{content:"↑";display:block;text-align:center;font-size:22px;line-height:1}.map-zone{position:absolute;transform:translate(-50%,-50%);min-width:51px;height:51px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(21,53,63,.24);color:#fff;font:700 19px "Barlow Condensed",sans-serif}.map-zone.selected{outline:3px solid var(--ink);outline-offset:3px}.map-zone.low{background:#347c75}.map-zone.mid{background:#a57529}.map-zone.high{background:#ad432e}.map-zone:after{content:attr(data-label);position:absolute;top:47px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.94);color:#264c56;padding:2px 4px;font:600 11px "Source Sans 3",sans-serif}
+    .map-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 17px;border-top:1px solid var(--line);font-size:11px}.legend{display:flex;gap:13px;flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:5px}.sw{display:inline-block;width:10px;height:10px;border-radius:50%;background:#347c75}.sw.mid{background:#a57529}.sw.high{background:#ad432e}.map-bottom small{color:#668087}
+    .side{min-width:0;display:flex;flex-direction:column;gap:13px}.priority-panel,.detail-panel{background:#fff;border:1px solid var(--line)}.priority-panel h2,.detail-panel h2{font:600 22px/1 "Barlow Condensed",sans-serif;margin:0}.priority-head{padding:14px 15px 10px;display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid var(--line)}.priority-head small{color:var(--muted);font-size:11px}.priority-list{max-height:240px;overflow:auto}.priority{width:100%;border:0;border-bottom:1px solid #e1e9ea;background:#fff;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:9px;text-align:left;align-items:center;padding:9px 13px;color:var(--ink)}.priority:last-child{border-bottom:0}.priority:hover,.priority.selected{background:#eaf2f2}.priority .rank{font:700 21px "Barlow Condensed",sans-serif;color:#739198}.priority strong{display:block;font-size:13px}.priority small{display:block;font-size:11px;color:#617b82}.priority em{font-style:normal;font-size:10px;font-weight:700;padding:4px 5px;border-left:3px solid #347c75;color:#256c65}.priority em.mid{border-color:#a57529;color:#8a611f}.priority em.high{border-color:#ad432e;color:#a23d29}
+    .detail-panel{flex:1;padding:15px}.detail-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.detail-title h2{font-size:24px}.severity{font-size:11px;font-weight:700;padding:4px 7px;background:#e5f0ed;color:#256c65}.severity.mid{background:#f4ead7;color:#855a1c}.severity.high{background:#f5e3dd;color:#a13d29}.detail-sub{margin:5px 0 12px;color:var(--muted);font-size:12px}.detail-message{padding:9px 11px;background:#edf3f3;border-left:3px solid var(--blue);font-size:13px;margin-bottom:13px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0}.metrics span{display:block;color:#637c83;font-size:11px}.metrics strong{display:block;font:600 22px "Barlow Condensed",sans-serif}.chart-title{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}.chart-title b{font-size:12px}.chart-title small{font-size:11px;color:var(--muted)}#trend{display:block;width:100%;height:74px;margin:7px 0 4px}.detail-actions{display:flex;gap:7px;flex-wrap:wrap;padding-top:8px}.detail-actions button{border:1px solid #8ba7ac;background:#fff;border-radius:3px;padding:5px 8px;color:var(--ink);font-size:11px;font-weight:700}.detail-actions button:hover{background:#e6f0f1}.detail-note{font-size:11px;color:#5d777f;margin:10px 0 0}
+    .evidence{margin-top:19px;display:grid;grid-template-columns:1fr 1fr;gap:15px}.evidence section{border-top:2px solid var(--ink);padding-top:10px}.evidence h3{font:600 21px "Barlow Condensed",sans-serif;margin:0 0 5px}.evidence p{margin:0;color:#526e76;font-size:12px}.source-links{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;font-size:12px;font-weight:700}
+    .overlay{display:none;position:fixed;inset:0;background:rgba(12,34,43,.47);z-index:10;align-items:center;justify-content:center;padding:18px}.overlay.open{display:flex}.modal{background:#fff;max-width:620px;width:100%;max-height:85vh;overflow:auto;border-top:5px solid var(--blue);box-shadow:0 26px 80px rgba(0,0,0,.2);padding:22px}.modal header{background:none;color:var(--ink);padding:0;align-items:start}.modal h2{font:600 30px/1 "Barlow Condensed",sans-serif;margin:0}.modal p{font-size:13px;color:#526d75}.close{border:1px solid var(--line);background:#fff;border-radius:3px;padding:4px 8px;color:var(--ink)}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}.compare-grid>div{border:1px solid var(--line);padding:12px}.compare-grid strong{display:block}.compare-grid b{font:600 26px "Barlow Condensed",sans-serif}.warning{background:#f5eee1;border-left:3px solid #ad772b;padding:9px 11px;margin-top:15px;font-size:12px}
+    #toast{position:fixed;right:16px;bottom:16px;background:var(--ink);color:#fff;padding:10px 13px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s}#toast.show{opacity:1}
+    @media(max-width:1010px){.workarea{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.map-canvas{min-height:400px}}@media(max-width:690px){header{align-items:flex-start}.header-meta{display:block;text-align:right}.header-meta a{display:none}.intro{display:block}.intro-actions{margin-top:14px}.trust{grid-template-columns:1fr}.trust>div{border-right:0;border-bottom:1px solid var(--line)}.trust>div:last-child{border-bottom:0}.toolbar{display:block}.toolbar-note{display:block;margin-top:7px}.timeline{grid-template-columns:auto 1fr}.time-current{grid-column:1/-1;text-align:left}.side{display:block}.detail-panel{margin-top:13px}.evidence{grid-template-columns:1fr}.map-canvas{min-height:370px}.panel-head{align-items:start;display:block}.layer-group{margin-top:9px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+    .map-panel{display:flex;flex-direction:column}.map-canvas{flex:1;display:grid;place-items:center;min-height:740px;padding:18px 0}.map-caption{max-width:265px}.map-zone.left:after{left:auto;right:22px}.geo{position:relative;height:700px;aspect-ratio:1/2;box-shadow:0 0 0 1px #9fb8bc,0 8px 24px rgba(14,45,58,.14);background:#d9e3e3}.geo canvas{position:absolute;inset:0;width:100%;height:100%}#map-zones{position:absolute;inset:0}
+    .map-zone{min-width:0;width:20px;height:20px;border-width:2px;font-size:0}.map-zone.selected{outline-offset:2px}.map-zone:after{top:50%;left:22px;transform:translateY(-50%);font-size:11.5px;font-weight:700;padding:1px 5px;border:1px solid #c5d3d5}
+    .map-tip{position:absolute;display:none;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(14,45,58,.16);padding:6px 8px;font-size:11.5px;line-height:1.35;z-index:3;white-space:nowrap}
+    .time-labels{position:relative;height:16px}.time-labels span{position:absolute;transform:translateX(-50%);white-space:nowrap}.time-labels span:first-child{transform:none}
+    .priority-list{max-height:none}.sw.rh1{background:#c4783c}.sw.rh2{background:#2ea0d2}.sw.t1{background:#3c6ec8}.sw.t2{background:#f06e1e}.sw.w1{background:#eef0fa;border:1px solid #b9c4c7}.sw.w2{background:#5a46be}
+    @media(max-width:690px){.map-canvas{min-height:560px}.geo{height:520px}.map-caption{position:static;margin:10px 14px 0;max-width:none}.map-canvas{display:block;padding:14px 0}.geo{margin:auto}}
+    /* Vista territorial: el mapa y la ficha comparten el espacio de trabajo. */
+    .workarea{grid-template-columns:minmax(0,1.12fr) minmax(390px,.88fr);align-items:start}
+    .map-canvas{display:block;flex:none;height:650px;min-height:0;padding:0;background:#d9e5e4}
+    .map-canvas:before{display:none}
+    #leaflet-map{height:650px;width:100%;z-index:0}
+    #leaflet-map[hidden],.geo[hidden]{display:none}
+    .geo:not([hidden]){margin:18px auto}
+    .map-caption{z-index:500;left:14px;bottom:15px;max-width:295px;pointer-events:none}
+    .map-compass{z-index:500;right:16px;top:12px;padding:4px 7px;background:#fff;border:1px solid var(--line)}
+    .leaflet-container{font:13px "Source Sans 3",Arial,sans-serif;background:#d9e5e4}
+    .leaflet-control-attribution{font-size:10px!important}
+    .town-pin{display:block;width:18px;height:18px;background:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 8px #18313a66}
+    .town-pin.low{background:#347c75}.town-pin.mid{background:#a57529}.town-pin.high{background:#ad432e}
+    .town-pin.selected{outline:3px solid #17313a;outline-offset:2px}
+    .town-label{position:absolute;top:23px;left:-8px;font:700 12px "Source Sans 3",Arial,sans-serif;color:#16313b;background:#fff;padding:2px 5px;border:1px solid #c5d3d5;white-space:nowrap;box-shadow:0 2px 5px #18313a22}
+    .time-current{min-width:220px}.timeline{grid-template-columns:auto minmax(180px,1fr) auto;row-gap:5px}.time-help{grid-column:2;grid-row:2;font-size:12px;color:#48656d}.time-current{grid-column:3;grid-row:1/3}
+    .time-labels span:last-child{transform:translateX(-100%)}
+    .priority{padding:11px 13px}.priority small{line-height:1.3;margin-top:3px}.priority .score{font-weight:700;color:#284750}
+    .detail-message{font-size:14px;line-height:1.45;padding:12px 13px}
+    #trend{height:auto;max-height:190px;margin:9px 0 0}
+    @media(max-width:1010px){.workarea{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}}
+    @media(max-width:690px){.map-canvas{height:510px}#leaflet-map{height:510px}.timeline{grid-template-columns:auto 1fr}.time-help{grid-column:1/-1;grid-row:3}.time-current{grid-column:1/-1;grid-row:2;text-align:left}.side{display:block}.map-caption{position:absolute;max-width:235px;font-size:10px}.geo:not([hidden]){height:520px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topline"></div>
+  <header>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">P</span><span><strong>Pulso de Ladera</strong><small>Prevención local · Cordillera Blanca</small></span></div>
+    <div class="header-meta"><span class="demo-flag">Datos de ejemplo · WRF jun 2024</span> <a href="#fuentes">Fuentes y límites</a></div>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div><h1 id="page-title">Condiciones en la Cordillera Blanca</h1><p>Explora la humedad, la temperatura y el viento sobre el territorio y observa cómo cambian cada tres horas. Esta vista usa WRF histórico de entrenamiento como ejemplo; aún no muestra un pronóstico vigente.</p></div>
+      <div class="intro-actions"><button class="outline-btn" id="compare-open" type="button">Comparar métodos</button><button class="solid-btn" id="history-open" type="button">Ver modo histórico</button></div>
+    </section>
+    <section class="trust" aria-label="Estado de la información">
+      <div><b>Estado del piloto</b><span>Datos de ejemplo WRF jun 2024 · sin pronóstico vigente</span></div>
+      <div><b>Modelo</b><span>GFS → malla WRF de 3 km · pendiente de conexión</span></div>
+      <div><b>Cobertura temporal</b><span>24 cortes WRF, cada 3 h · 8–10 jun 2024 UTC (hora local visible abajo)</span></div>
+    </section>
+    <div class="toolbar">
+      <div class="toolbar-left" role="group" aria-label="Capa del mapa">
+        <button type="button" class="tab" data-layer="index" aria-pressed="true">Condiciones</button>
+        <button type="button" class="tab" data-layer="rh" aria-pressed="false">Humedad</button>
+        <button type="button" class="tab" data-layer="temp" aria-pressed="false">Temperatura</button>
+        <button type="button" class="tab" data-layer="wind" aria-pressed="false">Viento</button>
+      </div>
+      <span class="toolbar-note">Los niveles son propios del prototipo; no equivalen al FWI oficial.</span>
+    </div>
+    <section class="timeline" aria-label="Explorar las horas del ejemplo WRF">
+      <button type="button" id="play" class="time-button" aria-label="Reproducir línea temporal">▶</button>
+      <div><input type="range" class="time-slider" id="hour" min="0" max="69" step="3" value="15" aria-label="Hora de los datos de ejemplo WRF"><div class="time-labels" id="time-labels"></div></div>
+      <div class="time-help">Mueve la hora: cambian el mapa, el orden de revisión, la ficha y el punto del gráfico.</div>
+      <div class="time-current"><b id="hour-label">—</b><small id="period-label">Periodo de ejemplo</small></div>
+    </section>
+    <div class="workarea">
+      <section class="map-panel" aria-label="Mapa del piloto">
+        <div class="panel-head"><div><h2>Mapa de condiciones</h2><small>Acércate, mueve el mapa y selecciona un poblado para ver su ficha</small></div><small id="map-source">Malla WRF de 3 km (70 × 35)</small></div>
+        <div class="map-canvas" id="map">
+          <div id="leaflet-map" hidden aria-label="Mapa interactivo de la Cordillera Blanca"></div>
+          <span class="map-compass">N</span>
+          <div class="geo" id="geo"><canvas id="relief" width="35" height="70"></canvas><canvas id="field" width="35" height="70"></canvas><div id="map-zones"></div><div class="map-tip" id="map-tip"></div></div>
+          <div class="map-caption"><b>Cómo leerlo</b>Color = capa y hora seleccionadas. Cada píxel representa una celda WRF de ~3 km. Toca un poblado para ver sus valores. Datos históricos de ejemplo; sin alerta vigente.</div>
+        </div>
+        <div class="map-bottom"><div class="legend" id="legend"></div><small>Relieve WRF bajo el color · fuera de la malla no hay datos</small></div>
+      </section>
+      <aside class="side">
+        <section class="priority-panel"><div class="priority-head"><h2 id="prio-title">Localidades en esta hora</h2><small id="prio-sub">6 poblados · ordenados por índice ilustrativo</small></div><div class="priority-list" id="priority-list"></div></section>
+        <section class="detail-panel" aria-live="polite"><div class="detail-title"><h2 id="zone-title">Selecciona un poblado</h2><span class="severity" id="severity">—</span></div><p class="detail-sub" id="zone-period">Valores de la hora elegida</p><div class="detail-message" id="zone-reason">Elige un marcador o una fila para ver sus datos.</div><div class="metrics"><div><span>Humedad relativa</span><strong id="rh-value">—</strong></div><div><span>Temperatura</span><strong id="temp-value">—</strong></div><div><span>Viento</span><strong id="wind-value">—</strong></div></div><div class="chart-title"><b>Evolución de esta zona</b><small>24 cortes · cada 3 h</small></div><svg id="trend" viewBox="0 0 360 185" role="img" aria-label="Índice ilustrativo por hora local de Perú, escala de 0 a 100"></svg><div class="detail-actions"><button type="button" id="copy">Copiar resumen</button><button type="button" id="csv">Descargar tabla</button></div><p class="detail-note">El nivel resume condiciones meteorológicas. No indica que ocurrirá un incendio ni identifica una hora segura para quemar.</p></section>
+      </aside>
+    </div>
+    <div class="evidence" id="fuentes"><section><h3>Cadena que debe conectar el equipo</h3><p>Emisión GFS → pesos finales del modelo → temperatura, humedad y viento a 3 km → índice transparente → revisión de zonas. En esta vista los campos son del WRF de entrenamiento (ejemplo) y las posiciones son las celdas reales de cada poblado.</p></section><section><h3>Referencias externas</h3><p>Los productos oficiales conservan su escala, actualización y categorías. La comparación formal con GFS interpolado se habilita cuando estén los dos conjuntos reales.</p><div class="source-links"><a href="https://www.senamhi.gob.pe/site/incendio/" target="_blank" rel="noopener noreferrer">SENAMHI</a><a href="https://sniffs.serfor.gob.pe/monitoreo/incendiosforestales/?view=hotspots" target="_blank" rel="noopener noreferrer">SERFOR</a><a href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noopener noreferrer">NASA FIRMS</a></div></section></div>
+  </main>
+</div>
+<div class="overlay" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal"><header><h2 id="modal-title">Comparación</h2><button type="button" id="close" class="close" aria-label="Cerrar ventana">Cerrar</button></header><div id="modal-content"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets/demo_wrf.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+  "use strict";
+  const D=window.DEMO_WRF;
+  const zones=D.towns.map(t=>({id:t.name.toLowerCase(),name:t.name,x:(t.c+.5)/35*100,y:(t.r+.5)/70*100,t}));
+  // El archivo WRF usa tiempos UTC; se muestran convertidos a America/Lima.
+  const baseTime=new Date(D.start+"Z");
+  const localDate=h=>new Date(baseTime.getTime()+h*3600000);
+  const datePart=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",weekday:"short",day:"numeric",month:"short"});
+  const timePart=new Intl.DateTimeFormat("es-PE",{timeZone:"America/Lima",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const csvTime=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const whenShort=h=>`${datePart.format(localDate(h))} ${timePart.format(localDate(h))}`;
+  const when=h=>`${datePart.format(localDate(h))} · ${timePart.format(localDate(h))}`;
+  const whenLow=h=>`${datePart.format(localDate(h))} a las ${timePart.format(localDate(h))}`;
+  const $=s=>document.querySelector(s);let hour=15,selected=null,layer="index",timer=null;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function values(z,h){const i=Math.min(23,Math.round(h/3));return{rh:z.t.rh[i],temp:z.t.temp[i],wind:z.t.wind[i],score:z.t.score[i]}}
+  function severity(score){return score>=70?{name:"Alta",css:"high"}:score>=45?{name:"Moderada",css:"mid"}:{name:"Baja",css:"low"}}
+  function peak(z){let result={hour:0,score:-1};for(let h=0;h<=69;h+=3){const score=values(z,h).score;if(score>result.score)result={hour:h,score}}return result}
+  function period(h){return `Hora Perú · corte ${h/3+1} de 24 · +${h} h desde inicio WRF`}
+  function markerLabel(v){return layer==="rh"?`${v.rh}%`:layer==="temp"?`${v.temp}°`:layer==="wind"?`${v.wind}`:`${v.score}`}
+  function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(el._timer);el._timer=setTimeout(()=>el.classList.remove("show"),3000)}
+  function drawMap(){const container=$("#map-zones");container.textContent="";zones.forEach(z=>{const v=values(z,hour),s=severity(v.score);const b=document.createElement("button");b.type="button";b.className=`map-zone ${s.css}${selected===z.id?" selected":""}${z.name==="Caraz"?" left":""}`;b.style.left=`${z.x}%`;b.style.top=`${z.y}%`;b.setAttribute("aria-label",`${z.name}, nivel ${s.name}, ${markerLabel(v)}`);b.dataset.label=`${z.name} · ${markerLabel(v)}`;b.addEventListener("click",()=>{selected=z.id;render()});container.appendChild(b)});if(leafletMap)zones.forEach(z=>{const v=values(z,hour),s=severity(v.score);townMarkers[z.id].setIcon(L.divIcon({className:"",html:`<span class="town-pin ${s.css}${selected===z.id?" selected":""}"></span>${selected===z.id?`<span class="town-label">${z.name} · ${markerLabel(v)}</span>`:""}`,iconSize:[18,18],iconAnchor:[9,9]}))})}
+  function drawPriorities(){const list=$("#priority-list");list.textContent="";$("#prio-title").textContent=`Localidades · ${timePart.format(localDate(hour))}`;const sorted=[...zones].sort((a,b)=>values(b,hour).score-values(a,hour).score);sorted.forEach((z,i)=>{const v=values(z,hour),s=severity(v.score),p=peak(z);const b=document.createElement("button");b.type="button";b.className=`priority${selected===z.id?" selected":""}`;b.innerHTML=`<span class="rank">${i+1}</span><span><strong>${z.name} <span class="score">${v.score}/100</span></strong><small>Ahora: humedad ${v.rh} % · viento ${v.wind} m/s · ${v.temp} °C.<br>Pico del ejemplo: ${whenShort(p.hour)} (${p.score}/100).</small></span><em class="${s.css}">${s.name}</em>`;b.addEventListener("click",()=>{selected=z.id;render();if(leafletMap)leafletMap.panTo(townMarkers[z.id].getLatLng())});list.appendChild(b)})}
+  function drawTrend(z){const svg=$("#trend"),left=42,right=345,top=15,bottom=127,X=h=>left+h/69*(right-left),Y=v=>bottom-clamp(v,0,100)/100*(bottom-top);const points=[];for(let h=0;h<=69;h+=3)points.push(`${X(h).toFixed(1)},${Y(values(z,h).score).toFixed(1)}`);let g=`<rect x="${left}" y="${Y(100)}" width="${right-left}" height="${Y(70)-Y(100)}" fill="#b9462b" opacity=".08"/><rect x="${left}" y="${Y(70)}" width="${right-left}" height="${Y(45)-Y(70)}" fill="#b5782b" opacity=".08"/>`;[0,25,50,75,100].forEach(v=>g+=`<line x1="${left}" x2="${right}" y1="${Y(v)}" y2="${Y(v)}" stroke="#d1dddf"/><text x="35" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="#526e76">${v}</text>`);[0,24,48,69].forEach(h=>g+=`<line x1="${X(h)}" x2="${X(h)}" y1="${bottom}" y2="${bottom+4}" stroke="#526e76"/><text x="${X(h)}" y="${bottom+17}" text-anchor="${h===0?"start":h===69?"end":"middle"}" font-size="9" fill="#526e76">${datePart.format(localDate(h))}</text><text x="${X(h)}" y="${bottom+29}" text-anchor="${h===0?"start":h===69?"end":"middle"}" font-size="9" fill="#526e76">${timePart.format(localDate(h))}</text>`);g+=`<polyline fill="none" stroke="#1c6a85" stroke-width="2.4" stroke-linejoin="round" points="${points.join(" ")}"/><line x1="${X(hour)}" x2="${X(hour)}" y1="${top}" y2="${bottom}" stroke="#b9462b" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${X(hour)}" cy="${Y(values(z,hour).score)}" r="4.5" fill="#b9462b" stroke="white" stroke-width="1.5"/><text x="${left}" y="10" font-size="10" fill="#36545d">Índice ilustrativo (0–100)</text><text x="${(left+right)/2}" y="180" text-anchor="middle" font-size="10" fill="#36545d">Hora local de Perú</text>`;svg.innerHTML=g}
+  function drawDetail(){const z=zones.find(z=>z.id===selected),v=values(z,hour),s=severity(v.score),p=peak(z);$("#zone-title").textContent=z.name;$("#severity").textContent=s.name;$("#severity").className=`severity ${s.css}`;$("#zone-period").textContent=`Celda de ~3 km cerca de ${z.name} · altitud ${z.t.z} m · pico del ejemplo: ${whenLow(p.hour)} (${p.score}/100)`;$("#zone-reason").textContent=`A las ${timePart.format(localDate(hour))}, esta celda tiene índice ${v.score}/100 (${s.name.toLowerCase()}). Humedad ${v.rh} %, viento ${v.wind} m/s y temperatura ${v.temp} °C. La lista ordena las localidades por este índice en la hora seleccionada.`;$("#rh-value").textContent=`${v.rh} %`;$("#temp-value").textContent=`${v.temp} °C`;$("#wind-value").textContent=`${v.wind} m/s`;drawTrend(z)}
+  function render(){$("#hour").value=hour;$("#hour-label").textContent=when(hour);drawField();$("#period-label").textContent=period(hour);document.querySelectorAll("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.layer===layer)));drawMap();drawPriorities();drawDetail()}
+  function stop(){if(timer){clearInterval(timer);timer=null;$("#play").textContent="▶";$("#play").setAttribute("aria-label","Reproducir línea temporal")}}
+  $("#hour").addEventListener("input",e=>{stop();hour=Number(e.target.value);render()});$("#play").addEventListener("click",()=>{if(timer){stop();return}$("#play").textContent="Ⅱ";$("#play").setAttribute("aria-label","Pausar línea temporal");timer=setInterval(()=>{hour=hour>=69?0:hour+3;render()},520)});document.querySelectorAll("[data-layer]").forEach(b=>b.addEventListener("click",()=>{layer=b.dataset.layer;render()}));
+  const modal=$("#modal");function open(title,html){$("#modal-title").textContent=title;$("#modal-content").innerHTML=html;modal.classList.add("open");$("#close").focus()}function close(){modal.classList.remove("open")};$("#close").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+  $("#compare-open").addEventListener("click",()=>open("Comparación de métodos",`<p>La comparación válida aplicará el mismo índice a GFS interpolado y a la salida del modelo con la misma emisión. Por ahora solo está diseñado el flujo de lectura.</p><div class="compare-grid"><div><strong>GFS interpolado</strong><b>Sin datos</b><p>Falta procesar una emisión real con el índice común.</p></div><div><strong>Modelo a 3 km</strong><b>Sin datos</b><p>Faltan pesos finales, artefactos y salida de inferencia.</p></div></div><div class="warning">No mostramos una mejora simulada: el puntaje Kaggle mide parecido a WRF, no mejora de la priorización de incendios.</div>`));
+  $("#history-open").addEventListener("click",()=>open("Modo histórico",`<p>El incendio de Llanganuco de octubre de 2026 está documentado, pero el replay requiere una emisión GFS anterior, coordenadas y observaciones posteriores verificadas.</p><div class="warning">Estado: pendiente de datos. Esta pantalla no afirma que el modelo anticipó el evento.</div><p><a href="https://www.gob.pe/institucion/sernanp/noticias/1427812-incendios-forestales-en-anp-informacion-en-tiempo-real" target="_blank" rel="noopener noreferrer">Ver registro de SERNANP</a></p>`));
+  $("#copy").addEventListener("click",async()=>{const z=zones.find(z=>z.id===selected),v=values(z,hour),msg=`Pulso de Ladera · DEMO (WRF jun 2024)\n${z.name}, ${when(hour)}: ${severity(v.score).name.toLowerCase()} · humedad ${v.rh} %, temperatura ${v.temp} °C, viento ${v.wind} m/s.\nDatos de ejemplo. No es pronóstico ni alerta oficial.`;try{await navigator.clipboard.writeText(msg);toast("Resumen ilustrativo copiado")}catch{toast("El navegador no permitió copiar; use la descarga")}});
+  $("#csv").addEventListener("click",()=>{const rows=["zona,hora_desde_inicio_wrf,fecha_hora_peru,humedad_pct,temperatura_c,viento_ms,indice_ilustrativo"];for(const z of zones)for(let h=0;h<=69;h+=3){const v=values(z,h);rows.push(`${z.name},${h},${csvTime.format(localDate(h))},${v.rh},${v.temp},${v.wind},${v.score}`)}const blob=new Blob(["\ufeff"+rows.join("\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="pulso-de-ladera-demo.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Tabla ilustrativa descargada")});
+  // --- mapa real: relieve + campo de la hora
+  const LEG={index:'<span><i class="sw"></i>Baja &lt;45</span><span><i class="sw mid"></i>Moderada 45–69</span><span><i class="sw high"></i>Alta ≥70</span>',rh:'<span><i class="sw rh1"></i>Menor humedad (%)</span><span><i class="sw rh2"></i>Mayor humedad (%)</span>',temp:'<span><i class="sw t1"></i>Menor temperatura (°C)</span><span><i class="sw t2"></i>Mayor temperatura (°C)</span>',wind:'<span><i class="sw w1"></i>Menor viento (m/s)</span><span><i class="sw w2"></i>Mayor viento (m/s)</span>'};
+  function fieldColor(v){if(layer==="index")return v>=70?[185,70,43,.62]:v>=45?[181,120,43,.42]:[39,125,120,.12];
+    if(layer==="rh"){const x=clamp(v/100,0,1);return[196-150*x,120+40*x,60+150*x,.55]}
+    if(layer==="temp"){const x=clamp((v/10+5)/30,0,1);return[60+180*x,110+30*(1-Math.abs(x-.5)*2),200-170*x,.55]}
+    const x=clamp(v/100,0,1);return[240-150*x,240-170*x,250-60*x,.6]}
+  const KEY={index:"score",rh:"rh",temp:"temp",wind:"wind"};
+  let leafletMap=null,fieldOverlay=null;const townMarkers={};
+  function drawField(){const i=Math.min(23,Math.round(hour/3)),A=D[KEY[layer]][i],g=$("#field").getContext("2d"),im=g.createImageData(35,70);
+    for(let r=0;r<70;r++)for(let c=0;c<35;c++){const [R,G,B,a]=fieldColor(A[r][c]),k=(r*35+c)*4;im.data[k]=R;im.data[k+1]=G;im.data[k+2]=B;im.data[k+3]=a*255}
+    g.putImageData(im,0,0);if(fieldOverlay)fieldOverlay.setUrl($("#field").toDataURL("image/png"));$("#legend").innerHTML=LEG[layer]}
+  const relief=new Image();relief.onload=()=>{const c=$("#relief");c.width=372;c.height=744;c.getContext("2d").drawImage(relief,0,0,372,744)};relief.src="data:image/png;base64,"+D.hs;
+  function initInteractiveMap(){if(!window.L){$("#map-source").textContent="Malla WRF local · mapa sin conexión";return}
+    // Centros de las coordenadas wrf_lats/wrf_lons del static.npz del reto; los bordes suman media celda.
+    const north=-8.4031,south=-10.2642,west=-78.033,east=-77.1036,dy=(north-south)/69,dx=(east-west)/34;
+    const bounds=[[south-dy/2,west-dx/2],[north+dy/2,east+dx/2]];
+    $("#geo").hidden=true;$("#leaflet-map").hidden=false;
+    leafletMap=L.map("leaflet-map",{scrollWheelZoom:false,maxZoom:12,minZoom:7,zoomControl:true});
+    const townBounds=L.latLngBounds(zones.map(z=>[north-z.t.r*dy,west+z.t.c*dx]));
+    leafletMap.fitBounds(townBounds,{padding:[76,76]});
+    if(location.protocol!=="file:")L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(leafletMap);
+    L.imageOverlay(relief.src,bounds,{opacity:.42,alt:"Relieve de la malla WRF"}).addTo(leafletMap);
+    fieldOverlay=L.imageOverlay($("#field").toDataURL("image/png"),bounds,{alt:"Condiciones meteorológicas del corte seleccionado"}).addTo(leafletMap);
+    fieldOverlay.getElement().style.imageRendering="pixelated";
+    fieldOverlay.on("load",()=>{const el=fieldOverlay.getElement();if(el)el.style.imageRendering="pixelated"});
+    L.rectangle(bounds,{color:"#1c6a85",weight:1,fill:false,dashArray:"5 4",interactive:false}).addTo(leafletMap);
+    zones.forEach(z=>{const pos=[north-z.t.r*dy,west+z.t.c*dx];townMarkers[z.id]=L.marker(pos,{keyboard:true,title:z.name}).addTo(leafletMap).on("click",()=>{selected=z.id;render()})});
+    leafletMap.on("click",e=>{if(!L.latLngBounds(bounds).contains(e.latlng))return;const r=clamp(Math.round((north-e.latlng.lat)/dy),0,69),c=clamp(Math.round((e.latlng.lng-west)/dx),0,34),i=hour/3,sc=D.score[i][r][c];L.popup().setLatLng(e.latlng).setContent(`<b>Celda WRF · ${when(hour)}</b><br>Índice ${sc}/100 (${severity(sc).name.toLowerCase()})<br>Humedad ${D.rh[i][r][c]} % · temperatura ${(D.temp[i][r][c]/10).toFixed(1)} °C<br>Viento ${(D.wind[i][r][c]/10).toFixed(1)} m/s`).openOn(leafletMap)});
+    $("#map-source").textContent=location.protocol==="file:"?"Relieve WRF · inicia server.cjs para ver OpenStreetMap":"OpenStreetMap + relieve WRF · malla de 3 km";
+    setTimeout(()=>leafletMap.invalidateSize(),0)
+  }
+  const geo=$("#geo"),tip=$("#map-tip");
+  geo.addEventListener("mousemove",e=>{if(e.target.closest(".map-zone")){tip.style.display="none";return}const R=geo.getBoundingClientRect(),c=Math.floor((e.clientX-R.left)/R.width*35),r=Math.floor((e.clientY-R.top)/R.height*70);if(c<0||c>34||r<0||r>69)return;const i=Math.min(23,Math.round(hour/3)),sc=D.score[i][r][c];tip.innerHTML=`<b>${severity(sc).name}</b> · ${when(hour)}<br>Humedad ${D.rh[i][r][c]} % · ${(D.temp[i][r][c]/10).toFixed(1)} °C · viento ${(D.wind[i][r][c]/10).toFixed(1)} m/s`;tip.style.display="block";const x=e.clientX-R.left,y=e.clientY-R.top;tip.style.left=(x>R.width/2?x-tip.offsetWidth-12:x+12)+"px";tip.style.top=(y+14)+"px"});
+  geo.addEventListener("mouseleave",()=>tip.style.display="none");
+  $("#time-labels").innerHTML=[0,24,48,69].map(h=>`<span style="left:${h/69*100}%">${datePart.format(localDate(h))}</span>`).join("");
+  selected=zones.map(z=>[peak(z).score,z.id]).sort((a,b)=>b[0]-a[0])[0][1];
+  try{initInteractiveMap()}catch(error){console.error("Mapa interactivo no disponible",error);leafletMap=null;fieldOverlay=null;$("#leaflet-map").hidden=true;$("#geo").hidden=false;$("#map-source").textContent="Malla WRF local · mapa interactivo no disponible"}
+  render();
+})();
+</script>
+</body>
+</html>
