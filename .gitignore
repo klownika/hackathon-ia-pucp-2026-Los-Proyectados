@@ -2,6 +2,8 @@
 data/*
 !data/README.md
 *.npz
+!models/stats_full.npz
+!app/static.npz
 *.csv
 *.zip
 *.pdf
@@ -13,6 +15,7 @@ salidas/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.pytest_cache/
 .venv/
 venv/
 
