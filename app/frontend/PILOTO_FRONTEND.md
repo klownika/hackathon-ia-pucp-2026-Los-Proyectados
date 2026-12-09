@@ -1,5 +1,7 @@
 # Pulso de Ladera · Piloto de frontend y contrato de producto
 
+> **Nota (8-dic-2026):** este documento describe el piloto HTML y el plan original. La implementación vigente es la app React conectada a `/api/v1`; ver [app/frontend/README.md](README.md). El piloto queda en [piloto/](piloto/README.md).
+
 **Hackathon IA PUCP 2026 · Los Proyectados · entrega 8 de diciembre, 23:59 (Lima)**
 
 Este documento convierte la propuesta de producto en pantallas, datos y tareas verificables. El usuario inicial es un guardaparque o responsable municipal de prevención dentro del dominio del modelo. Su pregunta es: **«¿qué zonas debo revisar primero, en qué periodo y con qué evidencia?»**. La plataforma muestra condiciones que pueden favorecer la propagación; no predice una ignición ni emite una alerta oficial.
