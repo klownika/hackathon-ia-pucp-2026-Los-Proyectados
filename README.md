@@ -10,21 +10,41 @@ Este repositorio participa en el Hackathon IA PUCP 2026. Si una indicación de a
 | --- | --- | --- |
 | Modelo de competencia | El [notebook final](models/05_modelo_final/notebook_final.ipynb) y sus decisiones están documentados en [models/05_modelo_final/README.md](models/05_modelo_final/README.md). | Dejar el notebook de entrega reproducible en `train/submission_notebook.ipynb` y exportar los pesos finales. |
 | Datos | Los archivos oficiales se descargan de Kaggle; no están versionados. | Verificar forma, unidades, tiempos UTC y orientación de las dos grillas. |
-| Producto web | [Frontend piloto](app/frontend/README.md) funcional con 24 cortes WRF históricos de entrenamiento, mapa, relieve, capas, línea temporal, localidades y CSV. | Conectar una emisión GFS real procesada por los mismos pesos finales. |
+| Producto web | [Frontend React + Vite](app/frontend/README.md) con mapa, línea temporal, capas, prioridades y panel de sector sobre datos mock. [Backend de plataforma](app/backend/CONTRATO_WEB.md) con API `/api/v1`, SQLite y Docker. El [piloto HTML](app/frontend/piloto/README.md) se conserva como referencia. | Conectar `forecastApi.js` a `/api/v1` y luego a una emisión GFS real procesada por los mismos pesos finales. |
 | Ingesta GFS | Existe [app/gfs_forecast.py](app/gfs_forecast.py), creado como ejemplo. | Adaptar y validar sus ventanas, variables y normalización frente al notebook final. |
 | Comparación e histórico | La interfaz muestra el estado pendiente. | Habilitar solo con emisiones y observaciones verificables. |
 
 **La pantalla actual es una demostración histórica, no una predicción vigente.** No hay pesos exportados en `models/` ni una cadena completa GFS → modelo → interfaz en este checkout.
 
-## Abrir la demostración
+## Ejecutar la plataforma
+
+Desde la raíz del repositorio, levanta el modelo (`:8002`) y la plataforma (`:3000`):
+
+```powershell
+docker compose up --build -d --wait
+```
+
+La API queda en [http://localhost:3000/api/v1/status](http://localhost:3000/api/v1/status) y Swagger en [http://localhost:3000/docs](http://localhost:3000/docs). El [contrato web](app/backend/CONTRATO_WEB.md) describe rutas y variables.
+
+Para el frontend React, con Node.js instalado:
+
+```powershell
+cd app/frontend
+npm install
+npm run dev
+```
+
+Abre [http://localhost:5173/](http://localhost:5173/). Por defecto usa datos mock; el [README del frontend](app/frontend/README.md) explica cómo conectarlo al backend y cómo generar el build que sirve la plataforma.
+
+## Abrir el piloto HTML
 
 Desde la raíz del repositorio, con Node.js instalado:
 
 ```powershell
-node app/frontend/server.cjs
+node app/frontend/piloto/server.cjs
 ```
 
-Abre [http://127.0.0.1:8765/](http://127.0.0.1:8765/). El servidor solo escucha en `127.0.0.1`. Leaflet y las teselas de OpenStreetMap requieren Internet; la malla WRF local sirve de respaldo. El [README del frontend](app/frontend/README.md) explica controles, datos y límites.
+Abre [http://127.0.0.1:8765/](http://127.0.0.1:8765/). El servidor solo escucha en `127.0.0.1`. Leaflet y las teselas de OpenStreetMap requieren Internet; la malla WRF local sirve de respaldo. El [README del piloto](app/frontend/piloto/README.md) explica controles, datos y límites.
 
 ## Datos y convenciones que no se deben perder
 
@@ -68,9 +88,11 @@ train/                        Starter y notebook de entrega pendiente
 models/05_modelo_final/       Notebook y explicación del modelo final
 app/gfs_forecast.py           Ejemplo de ingesta GFS para el producto
 app/ejemplo_producto.py       Ejemplo de producto; inferencia de relleno
-app/frontend/index.html       Interfaz del piloto
-app/frontend/assets/          Muestra WRF histórica para la demo
-app/frontend/README.md        Uso y límites del frontend
+app/backend/                  API de plataforma (FastAPI, SQLite); ver CONTRATO_WEB.md
+app/modelo_api/               Servicio del modelo (superresolución e índice)
+app/frontend/src/             Frontend React + Vite
+app/frontend/README.md        Cómo ejecutar y conectar el frontend
+app/frontend/piloto/          Piloto HTML original y su muestra WRF histórica
 app/frontend/PILOTO_FRONTEND.md
 app/frontend/PROPUESTA_APP_WEB.md
 REPORTE_PRODUCTO.md           Reporte del producto

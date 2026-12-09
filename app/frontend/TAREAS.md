@@ -1,6 +1,6 @@
 # Tareas del piloto · cuatro responsables
 
-**Objetivo de la primera entrega:** una persona de prevención puede abrir la demo y entender lugar, hora, condiciones y procedencia sin explicación oral. La pantalla actual ya tiene mapa, capas, línea temporal, localidades, ficha y CSV; el trabajo empieza sobre ese piloto. Mientras muestre `assets/demo_wrf.js`, todo sigue rotulado como **datos históricos de ejemplo**.
+**Objetivo de la primera entrega:** una persona de prevención puede abrir la demo y entender lugar, hora, condiciones y procedencia sin explicación oral. La pantalla actual ya tiene mapa, capas, línea temporal, localidades, ficha y CSV; el trabajo empieza sobre ese piloto. Mientras muestre `piloto/assets/demo_wrf.js`, todo sigue rotulado como **datos históricos de ejemplo**.
 
 ## Reparto del equipo
 
@@ -23,7 +23,7 @@ Antes de implementar la conexión, cerrar un ejemplo de `schema_version: 2` con 
 | --- | --- | --- | --- |
 | **UI-1** | Diseñadora | Cerrar el recorrido principal: elegir hora → identificar localidad → leer motivo y variables → consultar fuente. Revisar el lenguaje del titular, lista y ficha. | Un flujo de una pantalla y textos finales. Se distingue claramente el valor de la hora elegida del pico de la muestra. No se habla de alerta oficial, probabilidad de incendio ni hora segura para quemar. |
 | **UI-2** | Diseñadora | Redibujar la pantalla existente con mapa como pieza principal, tiempo visible, lista legible y ficha contextual. Resolver la duplicación de estados y la jerarquía de botones pendientes. | Diseño anotado a 1440, 768 y 390 px; especifica color, tipografía, espaciado, foco, leyenda y estados demo/cargando/sin datos. Cada bloque indica qué decisión ayuda a tomar. |
-| **UI-3** | Frontend | Aplicar UI-2 en `index.html` sin sustituir la muestra histórica ni rehacer el producto. | Mapa, hora, capa, lista, ficha y gráfico siguen sincronizados. En móvil se puede completar el recorrido sin desplazamiento horizontal ni controles tapados. |
+| **UI-3** | Frontend | Aplicar UI-2 en `piloto/index.html` sin sustituir la muestra histórica ni rehacer el producto. | Mapa, hora, capa, lista, ficha y gráfico siguen sincronizados. En móvil se puede completar el recorrido sin desplazamiento horizontal ni controles tapados. |
 | **UI-4** | Frontend; revisión de diseño | Mejorar la lectura de mapa y gráfica: orientación norte, límite de cobertura, leyenda con unidades; ejes X = hora de Perú e Y = índice propio 0–100. Explicar qué representa una celda de ~3 km. | Una persona identifica qué significan color, hora, relieve, celda, variable y nivel sin ayuda. Al cambiar de capa, leyenda y unidades cambian con ella. |
 | **UI-5** | Frontend | Revisar selección por ratón, tacto y teclado, contraste, foco visible, estados sin Internet y exportación rotulada como demo. | Probar 1440, 768 y 390 px; selección mapa/lista; cambio de hora/capa; gráfico; copia/CSV; mapa sin teselas. Registrar defectos concretos y corregir los que impiden la tarea principal. |
 | **UI-6** | Diseñadora; apoyo de frontend | Prueba breve con una persona de prevención o, si no está disponible, con alguien ajeno al equipo. | La persona responde: «¿qué localidad revisarías, cuándo y por qué?». Registrar su respuesta y dos dudas observadas; ajustar la interfaz según esa evidencia. |
@@ -46,4 +46,4 @@ Antes de implementar la conexión, cerrar un ejemplo de `schema_version: 2` con 
 
 Comparador GFS/modelo, replay de incendios, capas externas y asistente LLM quedan después de UI-1…UI-6, MOD-1…MOD-2 y WEB-1…WEB-3. Sus botones pueden mostrar estado pendiente, como ahora. Activarlos requiere datos verificables; una captura o una serie de ejemplo no demostraría el valor del modelo.
 
-Referencias de implementación: [README del frontend](README.md), [contrato del piloto](PILOTO_FRONTEND.md), [propuesta de interacción](PROPUESTA_APP_WEB.md) y [brief visual](DESIGN_BRIEF.md).
+Referencias de implementación: [README del frontend](README.md), [README del piloto HTML](piloto/README.md), [contrato del piloto](PILOTO_FRONTEND.md), [propuesta de interacción](PROPUESTA_APP_WEB.md) y [brief visual](DESIGN_BRIEF.md).
