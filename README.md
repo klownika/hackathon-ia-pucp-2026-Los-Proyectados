@@ -130,5 +130,4 @@ app/frontend/*.md             Guías de diseño y plan original del piloto
 compose.yaml, Dockerfile      Servicios modelo (:8002) y plataforma (:3000)
 REPORTE_PRODUCTO.md           Reporte del producto
 ```
-
 Las [decisiones visuales](app/frontend/DESIGN_BRIEF.md) y el [contrato del piloto](app/frontend/PILOTO_FRONTEND.md) orientan los cambios de interfaz. El [README del modelo final](models/05_modelo_final/README.md) orienta inferencia y reproducción. La data de competencia no se sube a este repositorio.
