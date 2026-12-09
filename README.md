@@ -6,11 +6,11 @@ El índice es **ilustrativo**: no predice igniciones, no es el FWI de SENAMHI y 
 
 | | |
 | --- | --- |
-| **Equipo** | Los Proyectados: Jhon, Gaby, Stephen, Piero |
-| **Video pitch** | **[completar: link]** |
+| **Equipo** | Los Proyectados: Jhon, Gaby, Steven, Piero |
+| **Video pitch** | **https://youtu.be/LTdM7tBLT00?si=w6SxzJ6KLsfRmaiR** |
 | **Modelo** | U-Net + FiLM, ensamble de 14 semillas · LB público **0.51063** · validación temporal 0.467 |
 | **Pesos** | **[completar: `models/` o link público de Drive / Hugging Face]** |
-| **Notebook de entrega** | `train/submission_notebook.ipynb` **[pendiente: hoy está en `models/05_modelo_final/notebook_final.ipynb`]** |
+| **Notebook de entrega** | `train/submission_notebook.ipynb` |
 
 Este repositorio participa en el Hackathon IA PUCP 2026. Si una indicación de aquí contradice las bases o la guía del participante, prevalecen esos documentos.
 
