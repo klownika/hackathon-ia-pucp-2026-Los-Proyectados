@@ -2,11 +2,11 @@ import Icon from '../Icon'
 import { ACTIONS } from '../../data/sectors'
 import { directionName } from '../../lib/risk'
 
-export default function AlertsView({ sector, critical, done, onToggle, onAviso }) {
+export default function AlertsView({ sector, critical, features, done, onToggle, onAviso }) {
   const metrics = [
     { label: 'Temp.', value: `${sector.temp}°C`, note: 'en la celda', warn: false },
     { label: 'Humedad', value: `${sector.rh}%`, note: sector.rh < 30 ? 'bajo 30 %' : 'normal', warn: sector.rh < 30 },
-    { label: 'Viento', value: `${sector.kmh} km/h`, note: `desde el ${directionName(sector.dir)}`, warn: sector.kmh > 25 }
+    { label: 'Viento', value: `${sector.kmh} km/h`, note: sector.dir == null ? 'dirección cargando' : `desde el ${directionName(sector.dir)}`, warn: sector.kmh > 25 }
   ]
   const doneCount = ACTIONS.filter((_, i) => done[`${sector.id}-${i}`]).length
 
@@ -28,11 +28,15 @@ export default function AlertsView({ sector, critical, done, onToggle, onAviso }
           </div>
         ))}
       </div>
+      {sector.reason && <div className="note small">{sector.reason}</div>}
       <div className="row-between">
         <strong>Acciones preventivas</strong>
-        <span className="mono small">{doneCount}/{ACTIONS.length}</span>
+        <span className="mono small">{features.actions ? `${doneCount}/${ACTIONS.length}` : 'pendiente'}</span>
       </div>
-      {ACTIONS.map((text, i) => {
+      {!features.actions && (
+        <span className="soft small">Pendiente: el protocolo de acciones se define con la oficina de gestión del riesgo.</span>
+      )}
+      {features.actions && ACTIONS.map((text, i) => {
         const key = `${sector.id}-${i}`
         const on = !!done[key]
         return (

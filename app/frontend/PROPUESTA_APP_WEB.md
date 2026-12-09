@@ -1,5 +1,7 @@
 # Propuesta de aplicación web · Pulso de Ladera
 
+> **Nota (8-dic-2026):** este documento describe el piloto HTML y el plan original. La implementación vigente es la app React conectada a `/api/v1`; ver [app/frontend/README.md](README.md). El piloto queda en [piloto/](piloto/README.md).
+
 **Decisión de diseño:** conservar la jerarquía visual de la maqueta de Claude como referencia: mapa grande a la izquierda; titular, tiempo, prioridades y ficha a la derecha. La maqueta local `pucp/diseno/vigia_blanca_maqueta.html` contiene una imagen y controles dibujados, sin JavaScript ni botones reales. Este documento define las conductas que la convierten en una aplicación.
 
 ## 1. La tarea del usuario

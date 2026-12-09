@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { CHANNELS, buildMessage, shareHref } from '../../lib/aviso'
 import { stepLabel } from '../../lib/time'
 
-export default function AvisoDialog({ sector, level, critical, step, log, onLog, onClose }) {
+export default function AvisoDialog({ sector, level, critical, step, hours, source, log, onLog, onClose }) {
   const [channel, setChannel] = useState('whatsapp')
   const [copied, setCopied] = useState(false)
   const closeRef = useRef(null)
   const current = CHANNELS.find((c) => c.id === channel)
-  const text = buildMessage(channel, sector, level, critical)
+  const text = buildMessage(channel, sector, level, critical, source)
   const href = shareHref(channel, text)
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export default function AvisoDialog({ sector, level, critical, step, log, onLog,
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const register = () => onLog(`${current.label} · ${stepLabel(step)} · índice ${sector.score}`)
+  const register = () => onLog(`${current.label} · ${stepLabel(hours, step)} · índice ${sector.score}`)
 
   const copy = async () => {
     try {

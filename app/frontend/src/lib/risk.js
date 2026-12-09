@@ -1,4 +1,4 @@
-import { dayLabel, hourLabel } from './time'
+import { dayLabel, endHourLabel, hourLabel } from './time'
 
 export const LEVELS = {
   alto: { label: 'Alto', ball: 'radial-gradient(circle at 35% 30%,#FFE3CF,#F09A6E 55%,#D9643F)', fg: '#fff', ring: '#FFB28A', text: '#C2502C' },
@@ -9,17 +9,17 @@ export const LEVELS = {
 export const levelOf = (score) => (score >= 70 ? 'alto' : score >= 45 ? 'moderado' : 'bajo')
 
 const DIRS = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste']
-export const directionName = (deg) => DIRS[Math.round(deg / 45) % 8]
+export const directionName = (deg) => (deg == null ? null : DIRS[Math.round(deg / 45) % 8])
 
 export function peakStep(series, id) {
   const values = series.map((f) => f.find((z) => z.id === id).score)
   return values.indexOf(Math.max(...values))
 }
 
-export function criticalWindow(series, id) {
+export function criticalWindow(series, id, hours) {
   const values = series.map((f) => f.find((z) => z.id === id).score)
   const peak = values.indexOf(Math.max(...values))
-  const high = values.map((v, k) => (v >= 70 && dayLabel(k) === dayLabel(peak) ? k : -1)).filter((k) => k >= 0)
-  if (!high.length) return `${dayLabel(peak)} ${hourLabel(peak)} – ${hourLabel(peak + 1)}`
-  return `${dayLabel(peak)} ${hourLabel(high[0])} – ${hourLabel(high[high.length - 1] + 1)}`
+  const high = values.map((v, k) => (v >= 70 && dayLabel(hours, k) === dayLabel(hours, peak) ? k : -1)).filter((k) => k >= 0)
+  if (!high.length) return `${dayLabel(hours, peak)} ${hourLabel(hours, peak)} – ${endHourLabel(hours, peak)}`
+  return `${dayLabel(hours, peak)} ${hourLabel(hours, high[0])} – ${endHourLabel(hours, high[high.length - 1])}`
 }

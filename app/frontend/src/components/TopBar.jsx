@@ -1,9 +1,11 @@
 import Logo from './Logo'
 import Icon from './Icon'
 import { LAYERS } from '../lib/layers'
-import { ISSUED_AT } from '../data/sectors'
+import { limaStamp } from '../lib/time'
 
-export default function TopBar({ layer, onLayer }) {
+export default function TopBar({ layer, onLayer, meta, problem }) {
+  const issued = meta.issuedLabel || `emisión ${limaStamp(meta.issuedAtUtc)}`
+  const stale = meta.freshness === 'stale'
   return (
     <header className="ice topbar rise">
       <div className="brand">
@@ -22,8 +24,22 @@ export default function TopBar({ layer, onLayer }) {
         ))}
       </div>
       <div className="topbar-meta">
-        <span className="mono muted">{ISSUED_AT}</span>
-        <span className="chip mono">DEMO</span>
+        <span className="mono muted" title={meta.issuedAtUtc ? `issued_at_utc ${meta.issuedAtUtc}` : undefined}>
+          {issued}
+        </span>
+        <span className={`chip mono badge-${meta.source}`} title={meta.warnings.join(' · ') || undefined}>
+          {meta.badge}
+        </span>
+        {stale && (
+          <span className="chip mono chip-warn" title="La emisión superó su vigencia o el intervalo de actualización.">
+            DESACTUALIZADA
+          </span>
+        )}
+        {problem && (
+          <span className="chip mono chip-warn" role="status" title={problem.message}>
+            {problem.code === 'NETWORK_ERROR' ? 'SIN CONEXIÓN' : problem.code}
+          </span>
+        )}
       </div>
     </header>
   )

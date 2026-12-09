@@ -1,5 +1,7 @@
 # Tareas del piloto · cuatro responsables
 
+> **Nota (8-dic-2026):** este documento describe el piloto HTML y el plan original. La implementación vigente es la app React conectada a `/api/v1`; ver [app/frontend/README.md](README.md). El piloto queda en [piloto/](piloto/README.md).
+
 **Objetivo de la primera entrega:** una persona de prevención puede abrir la demo y entender lugar, hora, condiciones y procedencia sin explicación oral. La pantalla actual ya tiene mapa, capas, línea temporal, localidades, ficha y CSV; el trabajo empieza sobre ese piloto. Mientras muestre `piloto/assets/demo_wrf.js`, todo sigue rotulado como **datos históricos de ejemplo**.
 
 ## Reparto del equipo
@@ -39,7 +41,7 @@ Antes de implementar la conexión, cerrar un ejemplo de `schema_version: 2` con 
 | **WEB-1** | Backend web | Publicar primero un manifiesto y cuadros **demo** según el contrato acordado; incluir errores y estados de datos. | El frontend puede cargar, validar y mostrar los cuadros aunque MOD-1 aún no termine. |
 | **WEB-2** | Backend web | Alinear la ingesta GFS con ventanas y variables reales de MOD-1; preparar caché, hora de emisión y fallas. | Para cada emisión se conoce `issued_at_utc`, horas disponibles, fuente y motivo de falla. No se asume que la ventana corta del ejemplo basta. |
 | **WEB-3** | Backend web; apoyo de modelado | Ejecutar MOD-2 y generar `schema_version: 2` con geometría, índice propio, localidades y cuadros de +0 a +72 h cada 3 h. | 25 cuadros reales completos; cada cuadro tiene hora válida, unidades, grilla, valores de zonas y procedencia. Mapa, lista y ficha consumen la **misma** hora. |
-| **INT-1** | Frontend + backend web | Cambiar de `demo_wrf.js` al manifiesto validado, sin perder la demo como modo separado. | `live` solo aparece si la emisión pasa validación; faltantes, caducidad y fuera del dominio muestran un estado explícito. |
+| **INT-1** | Frontend + backend web | Cambiar de `piloto/assets/demo_wrf.js` al manifiesto validado, sin perder la demo como modo separado. | `live` solo aparece si la emisión pasa validación; faltantes, caducidad y fuera del dominio muestran un estado explícito. |
 | **INT-2** | Todo el equipo | Revisar una emisión de extremo a extremo y preparar evidencia para la entrega. | Se puede seguir GFS → pesos → variables → índice → celda/localidad → CSV; horas, orientación y valores coinciden. |
 
 ## Fuera del primer corte

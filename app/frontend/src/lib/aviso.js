@@ -4,18 +4,18 @@ export const CHANNELS = [
   { id: 'radio', label: 'Radio', icon: '📻', hint: 'Guion para leer en la radio local o en el altoparlante de la comunidad.', action: 'Marcar como leído en radio' }
 ]
 
-export function buildMessage(channel, sector, level, critical) {
+export function buildMessage(channel, sector, level, critical, source = 'mock') {
   const lvl = level.toUpperCase()
   if (channel === 'radio') {
     return `Atención comunidades de ${sector.name}. La Oficina de Gestión del Riesgo informa: para el ${critical.toLowerCase()} se espera aire seco y viento en las laderas altas. Riesgo ${level} de que un fuego se escape. No queme pastos ni rastrojos en ese horario. Si ve humo, avise a su presidente comunal o llame al 116.`
   }
   return [
     'GRD Huaraz · Aviso preventivo',
-    `${sector.name} (${sector.basin}): riesgo ${lvl} (índice ${sector.score}/100).`,
+    `${sector.name}${sector.basin ? ` (${sector.basin})` : ''}: riesgo ${lvl} (índice ${sector.score}/100).`,
     `Ventana crítica: ${critical} (hora de Lima).`,
     '• No realizar quemas en ese horario.',
     '• Si ve humo o fuego, avise al presidente comunal o llame al 116.',
-    'Pronóstico de demostración · Pulso de Ladera'
+    source === 'live' ? 'Pronóstico GFS + modelo · Pulso de Ladera' : 'Pronóstico de demostración (datos ilustrativos) · Pulso de Ladera'
   ].join('\n')
 }
 

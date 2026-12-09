@@ -1,5 +1,7 @@
 # Brief de diseño · Pulso de Ladera
 
+> **Nota (8-dic-2026):** este documento describe el piloto HTML y el plan original. La implementación vigente es la app React conectada a `/api/v1`; ver [app/frontend/README.md](README.md). El piloto queda en [piloto/](piloto/README.md).
+
 Este brief adapta al proyecto la [guía `frontend-design` de Anthropic](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) y contrasta detalles de interacción con [Web Interface Guidelines de Vercel](https://github.com/vercel-labs/web-interface-guidelines). No sustituye el criterio de la persona de diseño ni afirma que exista un diseño oficial de las plataformas consultadas.
 
 ## Prompt para iterar el frontend
