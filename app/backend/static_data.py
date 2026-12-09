@@ -9,6 +9,7 @@ Grilla de 3 km (70x35) + relieve que usa toda la app.
 Así se puede desarrollar sin acceso a Kaggle. El día que copies el static.npz real a app/,
 la app lo detecta sola al reiniciar: no hay que cambiar código.
 """
+import os
 import time
 from pathlib import Path
 
@@ -44,20 +45,25 @@ def _elevacion(lats, lons):
 
 def _provisional():
     if PROVISIONAL.exists():
-        d = dict(np.load(PROVISIONAL))
-    else:
-        lats = np.linspace(LAT_SUR, LAT_NORTE, FILAS).astype(np.float32)
-        lons = np.linspace(LON_OESTE, LON_ESTE, COLS).astype(np.float32)
+        return dict(np.load(PROVISIONAL), _origen="provisional")
+
+    lats = np.linspace(LAT_SUR, LAT_NORTE, FILAS).astype(np.float32)
+    lons = np.linspace(LON_OESTE, LON_ESTE, COLS).astype(np.float32)
+    if os.getenv("STATIC_FETCH_ELEVATION", "1") != "0":
         try:
             dem = _elevacion(lats, lons)
-            d = {"dem": dem, "wrf_lats": lats, "wrf_lons": lons}
+            data = {"dem": dem, "wrf_lats": lats, "wrf_lons": lons}
             PROVISIONAL.parent.mkdir(exist_ok=True)
-            np.savez_compressed(PROVISIONAL, **d)     # solo se guarda si el relieve es real
-        except Exception as e:      # sin internet: relieve plano, NO se guarda; se reintenta al reiniciar
-            print("[static] no pude bajar el relieve de Open-Meteo, uso relieve plano:", type(e).__name__)
-            d = {"dem": np.full((FILAS, COLS), 3000, np.float32), "wrf_lats": lats, "wrf_lons": lons}
-    d["_origen"] = "provisional"
-    return d
+            np.savez_compressed(PROVISIONAL, **data)
+            return dict(data, _origen="provisional")
+        except (requests.RequestException, ValueError, KeyError) as exc:
+            print("[static] no pude bajar el relieve de Open-Meteo, uso relieve plano:", type(exc).__name__)
+    return {
+        "dem": np.full((FILAS, COLS), 3000, np.float32),
+        "wrf_lats": lats,
+        "wrf_lons": lons,
+        "_origen": "provisional_plano",
+    }
 
 
 def cargar_static():

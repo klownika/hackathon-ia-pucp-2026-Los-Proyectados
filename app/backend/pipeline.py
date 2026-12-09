@@ -1,88 +1,260 @@
-"""
-GFS (Open-Meteo) -> modelo -> reglas -> app/cache/ultimo.json
+"""Actualiza la caché del producto con el contrato HTTP v2 del servicio de Steven."""
 
-Funciona en 4 combinaciones, sin cambiar código:
-  static: kaggle (app/static.npz)     | provisional (grilla aproximada + relieve Open-Meteo)
-  modelo: jhon (app/modelo/predict.py) | relleno (el de ejemplo_producto.py de la plantilla)
-
-Uso:  python app/backend/pipeline.py
-"""
-import json
-import sys
+import argparse
+import logging
+import os
 import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 
+import httpx
 import numpy as np
+from pydantic import ValidationError
 
-APP = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(APP))
-from gfs_forecast import LATS, LONS, get_gfs_forecast, make_windows   # noqa: E402
-from backend.static_data import cargar_static                        # noqa: E402
-from backend.zonas import ZONAS, pixel                                # noqa: E402
-from backend.reglas import evaluar_zona                               # noqa: E402
+from app.gfs_forecast import LATS, LONS, get_gfs_forecast
+from app.modelo_api.schemas import PredictionResponse
 
-CACHE = APP / "cache"
-CACHE.mkdir(exist_ok=True)
-STATIC = cargar_static()
+from .reglas import evaluar_zona
+from .store import Store
+from .zonas import ZONAS
 
-# ---- Modelo: el de Jhon si ya existe, si no el relleno de la plantilla ----
-try:
-    from modelo.predict import cargar, predecir as _predecir_jhon      # contrato en la guía, Fase 1
-    cargar(str(APP.parent / "models"))
-    MODELO = "jhon"
-
-    def predecir(X, times):
-        return _predecir_jhon(X, times)
-except Exception as e:
-    from ejemplo_producto import predecir as _relleno
-    MODELO = "relleno"
-    print("[pipeline] uso el modelo de RELLENO de la plantilla:", type(e).__name__, e)
-
-    def predecir(X, times):
-        Xw, tw = make_windows(X, times)
-        return _relleno(Xw, STATIC), tw
+LOGGER = logging.getLogger(__name__)
+APP_DIR = Path(__file__).resolve().parents[1]
+TIME_FORMAT = "%Y%m%d%H"
+FRAME_KEYS = ("rh", "temp_c", "u", "v", "wind_speed", "fire_index")
+ORIENTATION = "row0_south"
+LEADS = tuple(range(0, 73, 3))
 
 
-def a_lima(t):
-    return (datetime.strptime(str(t), "%Y%m%d%H") - timedelta(hours=5)).strftime("%Y-%m-%d %H:00")
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
-def gfs_en_punto(X, i, j):
-    """Temperatura (°C) que da el GFS global en la celda de 27 km que contiene el píxel: la comparación."""
-    gi = int(np.abs(LATS - STATIC["wrf_lats"][i]).argmin())
-    gj = int(np.abs(LONS - STATIC["wrf_lons"][j]).argmin())
-    return X[:, gi, gj, 1] - 273.15
+def iso_utc(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def correr(horas=72):
-    t0 = time.time()
-    X, times = get_gfs_forecast(past_hours=2, forecast_hours=horas,
-                                cache_path=str(CACHE / "gfs_cache.npz"), cache_max_age_h=3)
-    Y, tY = predecir(X, times)
-    assert Y.shape[1:] == (70, 35, 4), f"predecir() debe devolver (N,70,35,4), devolvió {Y.shape}"
-    pos = {t: k for k, t in enumerate(times)}
-    Xy = X[[pos[t] for t in tY]]
-    np.savez_compressed(CACHE / "mapas.npz", Y=Y.astype(np.float16), tY=tY)
+@dataclass(frozen=True)
+class Settings:
+    mode: Literal["live", "demo"] = "demo"
+    model_url: str = "http://127.0.0.1:8002"
+    db_path: Path = APP_DIR / "cache" / "platform.sqlite3"
+    refresh_seconds: int = 10800
+    retry_seconds: int = 300
+    model_timeout_seconds: int = 300
+    cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
 
-    zonas = {}
-    for zid, z in ZONAS.items():
-        i, j = pixel(STATIC, z["lat"], z["lon"])
-        r = evaluar_zona(Y, tY, i, j, a_lima)
-        r.update(id=zid, nombre=z["nombre"], lat=z["lat"], lon=z["lon"], altitud=int(STATIC["dem"][i, j]),
-                 gfs_tmin=round(float(gfs_en_punto(Xy, i, j).min()), 1))
-        zonas[zid] = r
+    @classmethod
+    def from_env(cls):
+        defaults = cls()
+        mode = os.getenv("PLATFORM_MODE", defaults.mode)
+        if mode not in ("live", "demo"):
+            raise ValueError("PLATFORM_MODE debe ser live o demo.")
+        refresh = int(os.getenv("REFRESH_SECONDS", defaults.refresh_seconds))
+        retry = int(os.getenv("RETRY_SECONDS", defaults.retry_seconds))
+        timeout = int(os.getenv("MODEL_TIMEOUT_SECONDS", defaults.model_timeout_seconds))
+        if min(refresh, retry, timeout) <= 0:
+            raise ValueError("Los intervalos y el timeout deben ser positivos.")
+        origins = os.getenv("CORS_ORIGINS", ",".join(defaults.cors_origins))
+        return cls(
+            mode=mode,
+            model_url=os.getenv("MODEL_API_URL", defaults.model_url),
+            db_path=Path(os.getenv("DATABASE_PATH", str(defaults.db_path))),
+            refresh_seconds=refresh,
+            retry_seconds=retry,
+            model_timeout_seconds=timeout,
+            cors_origins=tuple(origin.strip() for origin in origins.split(",") if origin.strip()),
+        )
 
-    out = {"generado": a_lima(datetime.now(timezone.utc).strftime("%Y%m%d%H")),
-           "desde": a_lima(tY[0]), "hasta": a_lima(tY[-1]), "segundos": round(time.time() - t0, 1),
-           "modelo": MODELO, "static": STATIC["_origen"], "zonas": zonas}
-    (CACHE / "ultimo.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    return out
+
+class RefreshError(RuntimeError):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def model_json(client, method, path, **kwargs):
+    try:
+        response = client.request(method, path, **kwargs)
+    except httpx.RequestError as exc:
+        raise RefreshError("MODEL_UNAVAILABLE", "No se pudo conectar con el servicio de modelo.") from exc
+    if response.is_error:
+        if response.status_code == 422:
+            raise RefreshError("MODEL_REJECTED_INPUT", "El servicio rechazó la entrada GFS.")
+        if response.status_code == 503:
+            try:
+                if response.json().get("detail", {}).get("code") == "MODEL_WEIGHTS_MISSING":
+                    raise RefreshError("MODEL_WEIGHTS_MISSING", "El servicio de modelo requiere los artefactos v12.")
+            except (ValueError, AttributeError):
+                pass
+        raise RefreshError("MODEL_UNAVAILABLE", f"El servicio de modelo respondió HTTP {response.status_code}.")
+    try:
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Se esperaba un objeto JSON.")
+        return payload
+    except ValueError as exc:
+        raise RefreshError("INVALID_MODEL_RESPONSE", "El servicio devolvió una respuesta JSON inválida.") from exc
+
+
+def fetch_live_gfs(anchor):
+    try:
+        grid, times = get_gfs_forecast(past_hours=169, forecast_hours=76)
+        window = [(anchor + timedelta(hours=h)).strftime(TIME_FORMAT) for h in range(-168, 76)]
+        positions = {str(value): i for i, value in enumerate(times)}
+        grid = grid[[positions[hour] for hour in window]]
+        if grid.shape != (244, 17, 13, 4) or not np.isfinite(grid).all():
+            raise ValueError("Grilla GFS incompleta o no finita.")
+        return grid, window
+    except Exception as exc:
+        LOGGER.warning("Falló la descarga o la validación de GFS: %s", exc)
+        raise RefreshError("GFS_UNAVAILABLE", "Open-Meteo no entregó toda la ventana horaria GFS.") from exc
+
+
+def validate_prediction(payload, metadata, expected_issue, mode):
+    try:
+        prediction = PredictionResponse.model_validate(payload)
+        issue = datetime.strptime(prediction.issued_at_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        if expected_issue and prediction.issued_at_utc != expected_issue:
+            raise ValueError("La emisión devuelta difiere de la solicitada.")
+        if mode == "live" and (prediction.status != "live" or prediction.seeds_used < 1):
+            raise ValueError("Se necesitan predicciones del modelo entrenado en modo live.")
+        domain = prediction.domain
+        if (
+            prediction.schema_version != "2"
+            or metadata.get("schema_version") != "2"
+            or domain.model_dump() != metadata.get("domain")
+            or (domain.rows, domain.cols, domain.orientation) != (70, 35, ORIENTATION)
+            or len(domain.lats) != domain.rows
+            or len(domain.lons) != domain.cols
+            or not np.all(np.diff(domain.lats) > 0)
+            or not np.all(np.diff(domain.lons) > 0)
+            or not np.isfinite([*domain.lats, *domain.lons, *domain.bounds.values()]).all()
+            or not set(FRAME_KEYS) <= prediction.units.keys()
+            or not metadata.get("fire_index_levels")
+        ):
+            raise ValueError("Metadatos de la grilla incompatibles.")
+        if prediction.step_hours != 3 or tuple(frame.lead_hours for frame in prediction.frames) != LEADS:
+            raise ValueError("Cantidad o cadencia de cuadros incorrecta.")
+        for frame in prediction.frames:
+            if frame.valid_at_utc != iso_utc(issue + timedelta(hours=frame.lead_hours)):
+                raise ValueError("Hora de validez incompatible con la emisión.")
+            values = [getattr(frame, name) for name in FRAME_KEYS]
+            if any(np.shape(matrix) != (70, 35) or not np.isfinite(matrix).all() for matrix in values):
+                raise ValueError("Matriz ausente, deformada o no finita.")
+            index = np.asarray(frame.fire_index)
+            if np.any((index < 0) | (index > 100)):
+                raise ValueError("Índice fuera de 0–100.")
+        if not prediction.zones:
+            raise ValueError("Faltan series por zona.")
+        for zone in prediction.zones:
+            row, col = zone["row_south_idx"], zone["col_idx"]
+            series = zone["series"]
+            if not (0 <= row < domain.rows and 0 <= col < domain.cols) or len(series) != len(LEADS):
+                raise ValueError("Celda o serie de zona incompatibles.")
+            for item, frame in zip(series, prediction.frames):
+                if (
+                    item["lead_hours"] != frame.lead_hours
+                    or item["valid_at_utc"] != frame.valid_at_utc
+                    or item["fire_index"] != frame.fire_index[row][col]
+                ):
+                    raise ValueError("La serie de zona no coincide con sus cuadros.")
+    except (ValidationError, TypeError, ValueError, KeyError) as exc:
+        LOGGER.warning("Respuesta incompatible del modelo: %s", exc)
+        raise RefreshError("INVALID_MODEL_RESPONSE", "El servicio de modelo incumplió el contrato v2.") from exc
+    return prediction
+
+
+def legacy_zone_fields(zones, frames, grid):
+    """Completa las claves de heladas usadas por las rutas preexistentes."""
+    for zone in zones:
+        r, c = zone["row_south_idx"], zone["col_idx"]
+        values = np.array([
+            [frame.rh[r][c], frame.temp_c[r][c] + 273.15, frame.u[r][c], frame.v[r][c]]
+            for frame in frames
+        ])
+        legacy = evaluar_zona(values[:, None, None, :], [f.valid_at_lima for f in frames], 0, 0, str)
+        reference = ZONAS.get(zone["id"], zone)
+        gfs_tmin = None
+        if grid is not None:
+            gr = np.abs(LATS - reference["lat"]).argmin()
+            gc = np.abs(LONS - reference["lon"]).argmin()
+            gfs_tmin = round(float(grid[168:241:3, gr, gc, 1].min()) - 273.15, 1)
+        zone["legacy"] = dict(
+            legacy, lat=reference["lat"], lon=reference["lon"], altitud=zone["altitud_m"], gfs_tmin=gfs_tmin
+        )
+
+
+def refresh(settings, store):
+    started = time.monotonic()
+    expected_issue = grid = None
+    with httpx.Client(
+        base_url=settings.model_url,
+        timeout=httpx.Timeout(settings.model_timeout_seconds, connect=5),
+        trust_env=False,
+    ) as client:
+        query = {"orientation_out": ORIENTATION}
+        if settings.mode == "live":
+            health = model_json(client, "GET", "/health")
+            if health.get("model_ready") is not True:
+                raise RefreshError("MODEL_WEIGHTS_MISSING", "El servicio de modelo requiere los artefactos v12.")
+            anchor = utc_now().replace(minute=0, second=0, microsecond=0)
+            grid, times = fetch_live_gfs(anchor)
+            expected_issue = iso_utc(anchor)
+            issued_at_kind, source = "platform_reference", "open_meteo_gfs_global"
+            payload = model_json(client, "POST", "/fire-index", json={
+                **query,
+                "issued_at_utc": expected_issue,
+                "target_start_utc": anchor.strftime(TIME_FORMAT),
+                "times": times,
+                "gfs": grid.tolist(),
+                "horizon_hours": 72,
+                "step_hours": 3,
+                "include_grids": True,
+                "allow_demo_fallback": False,
+            })
+        else:
+            issued_at_kind, source = "sample_reference", "synthetic_gfs"
+            payload = model_json(client, "POST", "/predict-sample", json={**query, "allow_demo_fallback": True})
+        metadata = model_json(client, "GET", "/metadata", params=query)
+
+    prediction = validate_prediction(payload, metadata, expected_issue, settings.mode)
+    try:
+        legacy_zone_fields(prediction.zones, prediction.frames, grid)
+        frames = [frame.model_dump() for frame in prediction.frames]
+        summary = prediction.model_dump(exclude={"frames", "zones"})
+        summary.update(
+            status=settings.mode,
+            inference_status=prediction.status,
+            stored_at_utc=iso_utc(utc_now()),
+            source=source,
+            issued_at_kind=issued_at_kind,
+            fire_index_levels=metadata["fire_index_levels"],
+            duration_seconds=round(time.monotonic() - started, 2),
+            hours=[{key: frame[key] for key in ("lead_hours", "valid_at_utc", "valid_at_lima")} for frame in frames],
+        )
+        if settings.mode == "demo":
+            summary["warnings"] = ["Emisión de demostración con entrada GFS sintética.", *summary["warnings"]]
+        return store.publish(settings.mode, summary, frames, prediction.zones)
+    except (IndexError, ValueError, KeyError, TypeError) as exc:
+        LOGGER.warning("No se pudo serializar la emisión: %s", exc)
+        raise RefreshError("INVALID_MODEL_RESPONSE", "El servicio de modelo entregó resultados incompatibles.") from exc
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Genera una emisión y la publica en SQLite.")
+    parser.parse_args()
+    settings = Settings.from_env()
+    store = Store(settings.db_path)
+    store.initialize()
+    try:
+        emission_id = refresh(settings, store)
+    except RefreshError as exc:
+        parser.exit(1, f"{exc.code}: {exc}\n")
+    print(f"Emisión publicada: {emission_id} ({settings.mode})")
 
 
 if __name__ == "__main__":
-    o = correr()
-    print(f"OK · modelo={o['modelo']} · static={o['static']} · {o['desde']} a {o['hasta']} · {o['segundos']} s")
-    for z in o["zonas"].values():
-        print(f"  {z['nombre']:8s} {z['altitud']:5d} m · GFS {z['gfs_tmin']:5.1f} °C vs modelo {z['tmin']:5.1f} °C · "
-              f"alertas: {[a['tipo'] for a in z['alertas']]}")
+    main()

@@ -1,0 +1,46 @@
+services:
+  modelo:
+    build:
+      context: .
+      target: model
+    environment:
+      STATIC_FETCH_ELEVATION: "${STATIC_FETCH_ELEVATION:-0}"
+      OMP_NUM_THREADS: "${MODEL_CPU_THREADS:-2}"
+      MKL_NUM_THREADS: "${MODEL_CPU_THREADS:-2}"
+    volumes:
+      - ./models:/srv/pulso/models:ro
+      - ./data:/srv/pulso/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  plataforma:
+    build:
+      context: .
+      target: platform
+    depends_on:
+      modelo:
+        condition: service_healthy
+    environment:
+      PLATFORM_MODE: "${PLATFORM_MODE:-demo}"
+      MODEL_API_URL: http://modelo:8002
+      DATABASE_PATH: /var/lib/pulso/platform.sqlite3
+      REFRESH_SECONDS: "${REFRESH_SECONDS:-10800}"
+      RETRY_SECONDS: "${RETRY_SECONDS:-300}"
+      MODEL_TIMEOUT_SECONDS: "${MODEL_TIMEOUT_SECONDS:-300}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}"
+    volumes:
+      - pronosticos:/var/lib/pulso
+    ports:
+      - "${PLATFORM_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  pronosticos:

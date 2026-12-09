@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+**/__pycache__
+.pytest_cache
+.env
+app/cache/*.npz
+app/cache/*.sqlite3*
+app/frontend/node_modules
+data
+models
+train
